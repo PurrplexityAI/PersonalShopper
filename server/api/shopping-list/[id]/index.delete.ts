@@ -1,11 +1,9 @@
-import { withRepository } from "../../../utils/db";
-
-export default defineEventHandler(async (event) => {
+export default defineApiHandler(async (event, { db }) => {
   const id = getRouterParam(event, "id");
   if (!id) {
     throw createError({ statusCode: 400, statusMessage: "ID is required" });
   }
-  const updated = await withRepository(event, (repo) => repo.deleteFromShoppingList(id));
+  const updated = await db.pantryRepository.deleteFromShoppingList(id);
   return {
     success: true,
     data: updated,

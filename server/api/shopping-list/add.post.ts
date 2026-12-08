@@ -1,20 +1,16 @@
-import { withRepository } from "../../utils/db";
-
-export default defineEventHandler(async (event) => {
+export default defineApiHandler(async (event, { db }) => {
   const body = await readBody(event);
   const { nameOrId, quantity, category, frequencyDays, unit } = body;
   if (!nameOrId || typeof nameOrId !== "string") {
     throw createError({ statusCode: 400, statusMessage: "nameOrId is required" });
   }
 
-  const result = await withRepository(event, (repo) =>
-    repo.addToShoppingList(nameOrId, {
-      quantity: Number(quantity) || 1,
-      category,
-      frequencyDays: Number(frequencyDays) || 7,
-      unit,
-    })
-  );
+  const result = await db.pantryRepository.addToShoppingList(nameOrId, {
+    quantity: Number(quantity) || 1,
+    category,
+    frequencyDays: Number(frequencyDays) || 7,
+    unit,
+  });
 
   return {
     success: true,

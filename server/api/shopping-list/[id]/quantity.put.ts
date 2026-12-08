@@ -1,6 +1,4 @@
-import { withRepository } from "../../../utils/db";
-
-export default defineEventHandler(async (event) => {
+export default defineApiHandler(async (event, { db }) => {
   const id = getRouterParam(event, "id");
   if (!id) {
     throw createError({ statusCode: 400, statusMessage: "ID is required" });
@@ -10,6 +8,6 @@ export default defineEventHandler(async (event) => {
   if (!quantity || quantity < 1) {
     throw createError({ statusCode: 400, statusMessage: "Valid quantity is required" });
   }
-  const updated = await withRepository(event, (repo) => repo.updateShoppingQuantity(id, quantity));
+  const updated = await db.pantryRepository.updateShoppingQuantity(id, quantity);
   return { success: true, data: updated };
 });

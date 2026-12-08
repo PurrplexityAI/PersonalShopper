@@ -1,12 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { H3Event } from "h3";
+import { Client } from "pg";
 import {
   getCloudflareContext,
   getDatabaseUrl,
   closeDb,
+  createLazyPrismaClient,
   type DbClient,
 } from "~~/server/utils/prismaClient";
-import { withRepository, withDb, createRequestRepository } from "~~/server/utils/db";
+import { createRequestDb } from "~~/server/utils/db";
+import * as authModule from "~~/server/utils/auth";
+import { defineApiHandler } from "~~/server/utils/apiHandler";
+
+vi.mock("~~/server/utils/auth", { spy: true });
 
 describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
   beforeEach(() => {
@@ -134,7 +140,7 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
     }
   });
 
-  it("withRepository executes callback and ensures db.close() is scheduled via ctx.waitUntil", async () => {
+  it("createRequestDb exposes client and pantryRepository without connecting eagerly", () => {
     const waitUntilPromises: Promise<unknown>[] = [];
     const mockWaitUntil = vi.fn((p: Promise<unknown>) => {
       waitUntilPromises.push(p);
@@ -148,20 +154,23 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
       },
     } as unknown as H3Event;
 
-    let callbackRepo: unknown = null;
-    const result = await withRepository(mockEvent, async (repo) => {
-      callbackRepo = repo;
-      return "success-result";
-    });
+    const connectSpy = vi.spyOn(Client.prototype, "connect").mockResolvedValue(undefined);
+    try {
+      const req = createRequestDb(mockEvent);
+      expect(req.db.client).toBeDefined();
+      expect(req.db.pantryRepository).toBeDefined();
+      expect(req.isConnected()).toBe(false);
+      expect(connectSpy).not.toHaveBeenCalled();
 
-    expect(result).toBe("success-result");
-    expect(callbackRepo).toBeDefined();
-    expect(mockWaitUntil).toHaveBeenCalledTimes(1);
-
-    await Promise.all(waitUntilPromises);
+      // Disposing an unused request DB should be a complete no-op
+      req.dispose();
+      expect(mockWaitUntil).not.toHaveBeenCalled();
+    } finally {
+      connectSpy.mockRestore();
+    }
   });
 
-  it("withRepository guarantees db cleanup in finally even when callback throws", async () => {
+  it("createLazyPrismaClient connects once via interceptor, runs onConnect once, and cleans up via ctx.waitUntil", async () => {
     const waitUntilPromises: Promise<unknown>[] = [];
     const mockWaitUntil = vi.fn((p: Promise<unknown>) => {
       waitUntilPromises.push(p);
@@ -175,46 +184,92 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
       },
     } as unknown as H3Event;
 
-    await expect(
-      withRepository(mockEvent, async () => {
-        throw new Error("Query execution failed");
-      })
-    ).rejects.toThrow("Query execution failed");
+    const connectSpy = vi.spyOn(Client.prototype, "connect").mockResolvedValue(undefined);
+    const endSpy = vi.spyOn(Client.prototype, "end").mockResolvedValue(undefined);
+    const onConnect = vi.fn();
 
-    expect(mockWaitUntil).toHaveBeenCalledTimes(1);
-    await Promise.all(waitUntilPromises);
+    try {
+      const lazy = createLazyPrismaClient(mockEvent, onConnect);
+      expect(lazy.isConnected()).toBe(false);
+      expect(onConnect).not.toHaveBeenCalled();
+
+      // Trigger connection via Prisma runtime acquisition and direct connect() call
+      const runtime = lazy.db.runtime();
+      await runtime.connection().then((conn) => conn.release?.());
+      await (lazy.db as unknown as { connect: () => Promise<unknown> }).connect().catch(() => {});
+
+      expect(lazy.isConnected()).toBe(true);
+      expect(connectSpy).toHaveBeenCalledTimes(1);
+      expect(onConnect).toHaveBeenCalledTimes(1);
+
+      lazy.dispose();
+      expect(mockWaitUntil).toHaveBeenCalledTimes(1);
+      await Promise.all(waitUntilPromises);
+      expect(endSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      connectSpy.mockRestore();
+      endSpy.mockRestore();
+    }
   });
 
-  it("withDb executes callback and guarantees cleanup", async () => {
+  it("defineApiHandler provides stub_24601 auth context and lazy db to handlers", async () => {
     const waitUntilPromises: Promise<unknown>[] = [];
-    const mockWaitUntil = vi.fn((p: Promise<unknown>) => {
-      waitUntilPromises.push(p);
-    });
-
     const mockEvent = {
       context: {
         cloudflare: {
-          context: { waitUntil: mockWaitUntil },
+          context: {
+            waitUntil: vi.fn((p: Promise<unknown>) => waitUntilPromises.push(p)),
+          },
         },
       },
     } as unknown as H3Event;
 
-    const result = await withDb(mockEvent, async (db) => {
-      expect(db).toBeDefined();
-      return 42;
+    const handler = defineApiHandler(async (_event, { userId, db }) => {
+      expect(userId).toBe("stub_24601");
+      expect(db.client).toBeDefined();
+      expect(db.pantryRepository).toBeDefined();
+      return { ok: true };
     });
 
-    expect(result).toBe(42);
-    expect(mockWaitUntil).toHaveBeenCalledTimes(1);
-    await Promise.all(waitUntilPromises);
+    const result = await handler(mockEvent);
+    expect(result).toEqual({ ok: true });
+    expect(waitUntilPromises).toHaveLength(0);
   });
 
-  it("createRequestRepository returns repo, db, and a close handle that uses ctx.waitUntil", async () => {
+  it("defineApiHandler rejects unauthenticated requests with 401 by default", async () => {
+    vi.spyOn(authModule, "resolveAuth").mockResolvedValueOnce({ userId: null });
+
+    const mockEvent = { context: {} } as unknown as H3Event;
+    const inner = vi.fn();
+    const handler = defineApiHandler(inner);
+
+    await expect(handler(mockEvent)).rejects.toMatchObject({
+      statusCode: 401,
+    });
+    expect(inner).not.toHaveBeenCalled();
+  });
+
+  it("defineApiHandler allows unauthenticated requests when allowAnonymous is true", async () => {
+    vi.spyOn(authModule, "resolveAuth").mockResolvedValueOnce({ userId: null });
+
+    const mockEvent = { context: {} } as unknown as H3Event;
+    const handler = defineApiHandler(
+      async (_event, { userId, db }) => {
+        expect(userId).toBeNull();
+        expect(db.pantryRepository).toBeDefined();
+        return "anon-ok";
+      },
+      { allowAnonymous: true }
+    );
+
+    await expect(handler(mockEvent)).resolves.toBe("anon-ok");
+  });
+
+  it("defineApiHandler disposes lazy db even when the handler throws after opening a connection", async () => {
     const waitUntilPromises: Promise<unknown>[] = [];
     const mockWaitUntil = vi.fn((p: Promise<unknown>) => {
       waitUntilPromises.push(p);
     });
-
     const mockEvent = {
       context: {
         cloudflare: {
@@ -223,13 +278,24 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
       },
     } as unknown as H3Event;
 
-    const req = createRequestRepository(mockEvent);
-    expect(req.repo).toBeDefined();
-    expect(req.db).toBeDefined();
-    expect(typeof req.close).toBe("function");
+    const connectSpy = vi.spyOn(Client.prototype, "connect").mockResolvedValue(undefined);
+    const endSpy = vi.spyOn(Client.prototype, "end").mockResolvedValue(undefined);
 
-    req.close();
-    expect(mockWaitUntil).toHaveBeenCalledTimes(1);
-    await Promise.all(waitUntilPromises);
+    try {
+      const handler = defineApiHandler(async (_event, { db }) => {
+        const conn = await db.client.runtime().connection();
+        await conn.release?.();
+        throw new Error("Handler exploded");
+      });
+
+      await expect(handler(mockEvent)).rejects.toThrow("Handler exploded");
+      expect(connectSpy).toHaveBeenCalledTimes(1);
+      expect(mockWaitUntil).toHaveBeenCalledTimes(1);
+      await Promise.all(waitUntilPromises);
+      expect(endSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      connectSpy.mockRestore();
+      endSpy.mockRestore();
+    }
   });
 });

@@ -1,10 +1,8 @@
-import { withRepository } from "../../../utils/db";
-
-export default defineEventHandler(async (event) => {
+export default defineApiHandler(async (event, { db }) => {
   const body = await readBody<{ itemIds?: string[] }>(event);
   const itemIds = body?.itemIds || [];
   if (itemIds.length > 0) {
-    await withRepository(event, (repo) => repo.markSuggested(itemIds));
+    await db.pantryRepository.markSuggested(itemIds);
   }
   return { success: true };
 });

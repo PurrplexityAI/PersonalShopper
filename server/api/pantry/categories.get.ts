@@ -1,6 +1,4 @@
-import { withRepository } from "../../utils/db";
-
-export default defineEventHandler(async (event) => {
-  const categories = await withRepository(event, (repo) => repo.getCategories());
+export default defineApiHandler(async (_event, { db }) => {
+  const categories = await db.pantryRepository.getCategories();
   return { success: true, data: categories };
 });

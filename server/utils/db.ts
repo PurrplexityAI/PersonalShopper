@@ -1,64 +1,36 @@
 import type { H3Event } from "h3";
 import { PrismaPantryRepository } from "./prismaRepository";
 import type { PantryRepository } from "./repository";
-import {
-  createPrismaClient,
-  getDatabaseUrl,
-  closeDb,
-  type DbClient,
-} from "./prismaClient";
+import { createLazyPrismaClient, type DbClient } from "./prismaClient";
 
-/**
- * Executes a callback with a request-scoped repository.
- * The client is created per request with the connection string from env,
- * and closed after the response with ctx.waitUntil(db.close()) on Cloudflare Workers.
- */
-export async function withRepository<T>(
-  event: H3Event,
-  fn: (repo: PantryRepository) => Promise<T>
-): Promise<T> {
-  const url = getDatabaseUrl(event);
-  const db = createPrismaClient(url);
-  const repo = new PrismaPantryRepository(db);
-  try {
-    return await fn(repo);
-  } finally {
-    closeDb(db, event);
-  }
+export interface AppDb {
+  readonly client: DbClient;
+  readonly pantryRepository: PantryRepository;
+}
+
+export interface RequestDbHandle {
+  readonly db: AppDb;
+  readonly isConnected: () => boolean;
+  readonly dispose: () => void;
 }
 
 /**
- * Executes a callback with a request-scoped database client.
- * The client is created per request with the connection string from env,
- * and closed after the response with ctx.waitUntil(db.close()) on Cloudflare Workers.
+ * Creates a lazy, request-scoped AppDb container and lifecycle handle.
+ * The database connection is only opened when a query or transaction runs,
+ * and cleanup is scheduled via ctx.waitUntil(…) on Cloudflare Workers.
  */
-export async function withDb<T>(
-  event: H3Event,
-  fn: (db: DbClient) => Promise<T>
-): Promise<T> {
-  const url = getDatabaseUrl(event);
-  const db = createPrismaClient(url);
-  try {
-    return await fn(db);
-  } finally {
-    closeDb(db, event);
-  }
-}
+export function createRequestDb(event?: H3Event): RequestDbHandle {
+  const lazy = createLazyPrismaClient(event, async () => {
+    // TODO(rls): Set per-request Postgres session variables once when the connection opens.
+  });
+  const pantryRepository = new PrismaPantryRepository(lazy.db);
 
-/**
- * Creates a request-scoped repository and cleanup callback.
- */
-export function createRequestRepository(event: H3Event): {
-  repo: PantryRepository;
-  db: DbClient;
-  close: () => void;
-} {
-  const url = getDatabaseUrl(event);
-  const db = createPrismaClient(url);
-  const repo = new PrismaPantryRepository(db);
   return {
-    repo,
-    db,
-    close: () => closeDb(db, event),
+    db: {
+      client: lazy.db,
+      pantryRepository,
+    },
+    isConnected: lazy.isConnected,
+    dispose: lazy.dispose,
   };
 }

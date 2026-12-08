@@ -1,9 +1,8 @@
-import { withRepository } from "../../utils/db";
 import { evaluateItemCadence } from "~~/app/utils/cadence";
 
-export default defineEventHandler(async (event) => {
+export default defineApiHandler(async (event, { db }) => {
   const query = getQuery(event);
-  let items = await withRepository(event, (repo) => repo.getAll());
+  let items = await db.pantryRepository.getAll();
 
   if (query.q && typeof query.q === "string") {
     const q = query.q.toLowerCase().trim();
