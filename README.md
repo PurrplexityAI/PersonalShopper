@@ -63,6 +63,8 @@ PersonalShopper/
 
 ## Getting Started
 
+These instructions assume a Windows development environment using `cmd` as the terminal.
+
 ### Prerequisites
 
 - [Node.js](https://nodejs.org/) (v18 or higher recommended)
@@ -72,18 +74,19 @@ PersonalShopper/
 
 Clone the repository and install dependencies:
 
-```bash
+```shell
 git clone https://github.com/PurrplexityAI/PersonalShopper.git
 cd PersonalShopper
 npm install
+npx nuxt prepare
 ```
 
 ### Environment Configuration
 
 Copy the example environment configuration:
 
-```bash
-cp .env.example .env
+```shell
+copy .env.example .env
 ```
 
 Configure your PostgreSQL connection strings in `.env`:
@@ -94,13 +97,13 @@ Configure your PostgreSQL connection strings in `.env`:
 
 Once your `.env` connection strings are configured, apply the committed Prisma 8 migrations to provision your database tables:
 
-```bash
+```shell
 npx prisma db migrate
 ```
 
 To verify that your database schema and contract marker are in sync:
 
-```bash
+```shell
 npx prisma db verify
 ```
 
@@ -109,11 +112,11 @@ npx prisma db verify
 If you modify the data model in `prisma/contract.prisma`:
 
 1. **Emit contract artifacts** (re-generates TypeScript types and contract JSON):
-   ```bash
+   ```shell
    npx prisma contract emit
    ```
 2. **Plan and apply a new migration**:
-   ```bash
+   ```shell
    npx prisma migration plan --name <migration_name>
    npx prisma db migrate
    ```
@@ -123,7 +126,7 @@ If you modify the data model in `prisma/contract.prisma`:
 
 Start the Nuxt 4 development server:
 
-```bash
+```shell
 npm run dev
 ```
 
@@ -133,22 +136,22 @@ npm run dev
 
 Run the complete test suite (unit + E2E browser tests):
 
-```bash
+```shell
 npm test
 ```
 
 You can also run specific test suites individually:
 
 - **Unit & Component Suite (Vitest)**: Verifies cadence math, frequency algorithms, component interactions, and Pinia store state transitions against an in-memory mocked context:
-  ```bash
+  ```shell
   npm run test:unit
   ```
 - **End-to-End Mobile Suite (Vitest + Playwright)**: Verifies live mobile browser flows, user interactions, and UI reactivity using `@nuxt/test-utils/e2e`:
-  ```bash
+  ```shell
   npm run test:e2e
   ```
 - **Regenerate Showcase GIFs**: Re-records the key interaction flows on mobile emulation and compiles high-quality, palette-optimized GIFs for the documentation:
-  ```bash
+  ```shell
   npm run showcase:generate
   ```
 
@@ -156,7 +159,7 @@ You can also run specific test suites individually:
 
 Run ESLint and TypeScript compilation checks:
 
-```bash
+```shell
 npm run lint
 npm run typecheck
 ```
@@ -165,19 +168,11 @@ npm run typecheck
 
 Build the client bundle and Cloudflare Workers Nitro server:
 
-```bash
+```shell
 npm run build
 ```
 
-Deploy to Cloudflare Workers via Wrangler:
-
-```bash
-# Deploy to development / workers.dev environment:
-npm run deploy:dev
-
-# Deploy to production custom domain:
-npm run deploy:prod
-```
+Deploy to Cloudflare Workers via Wrangler, `npm run deploy:dev` or `npm run deploy:prod` respectively.
 
 
 ## Roadmap
