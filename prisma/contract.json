@@ -4,6 +4,14 @@
   "target": "postgres",
   "profileHash": "3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2",
   "roots": {
+    "household_members": {
+      "model": "HouseholdMember",
+      "namespace": "public"
+    },
+    "households": {
+      "model": "Household",
+      "namespace": "public"
+    },
     "pantry_items": {
       "model": "PantryItem",
       "namespace": "public"
@@ -13,6 +21,175 @@
     "namespaces": {
       "public": {
         "models": {
+          "Household": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdBy": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedBy": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "createdBy": {
+                  "column": "createdBy"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "name": {
+                  "column": "name"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "updatedBy": {
+                  "column": "updatedBy"
+                }
+              },
+              "namespaceId": "public",
+              "table": "households"
+            }
+          },
+          "HouseholdMember": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdBy": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "householdId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedBy": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "household": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "householdId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Household",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "createdBy": {
+                  "column": "createdBy"
+                },
+                "householdId": {
+                  "column": "householdId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "updatedBy": {
+                  "column": "updatedBy"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "household_members"
+            }
+          },
           "PantryItem": {
             "fields": {
               "autoFrequency": {
@@ -36,6 +213,13 @@
                   "kind": "scalar"
                 }
               },
+              "createdBy": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "frequencyDays": {
                 "nullable": false,
                 "type": {
@@ -44,6 +228,13 @@
                 }
               },
               "frequencyLabel": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "householdId": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
@@ -140,9 +331,33 @@
                   "codecId": "pg/timestamptz-string@1",
                   "kind": "scalar"
                 }
+              },
+              "updatedBy": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
               }
             },
-            "relations": {},
+            "relations": {
+              "household": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "householdId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Household",
+                  "namespace": "public"
+                }
+              }
+            },
             "storage": {
               "fields": {
                 "autoFrequency": {
@@ -154,11 +369,17 @@
                 "createdAt": {
                   "column": "createdAt"
                 },
+                "createdBy": {
+                  "column": "createdBy"
+                },
                 "frequencyDays": {
                   "column": "frequencyDays"
                 },
                 "frequencyLabel": {
                   "column": "frequencyLabel"
+                },
+                "householdId": {
+                  "column": "householdId"
                 },
                 "id": {
                   "column": "id"
@@ -198,6 +419,9 @@
                 },
                 "updatedAt": {
                   "column": "updatedAt"
+                },
+                "updatedBy": {
+                  "column": "updatedBy"
                 }
               },
               "namespaceId": "public",
@@ -213,6 +437,157 @@
       "public": {
         "entries": {
           "table": {
+            "household_members": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "createdBy": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "householdId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "updatedBy": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "userId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "householdId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "household_members"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "households"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "householdId"
+                  ],
+                  "name": "household_members_householdId_idx_fb33d798",
+                  "prefix": "household_members_householdId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "household_members_userId_idx_a489d58a",
+                  "prefix": "household_members_userId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "householdId",
+                    "userId"
+                  ]
+                }
+              ]
+            },
+            "households": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "createdBy": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "name": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "My Household"
+                  },
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "updatedBy": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "pantry_items": {
               "columns": {
                 "autoFrequency": {
@@ -242,6 +617,11 @@
                   "nativeType": "timestamptz",
                   "nullable": false
                 },
+                "createdBy": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
                 "frequencyDays": {
                   "codecId": "pg/float8@1",
                   "default": {
@@ -257,6 +637,11 @@
                     "kind": "literal",
                     "value": "Weekly (7d)"
                   },
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "householdId": {
+                  "codecId": "pg/text@1",
                   "nativeType": "text",
                   "nullable": false
                 },
@@ -348,10 +733,42 @@
                   },
                   "nativeType": "timestamptz",
                   "nullable": false
+                },
+                "updatedBy": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
                 }
               },
-              "foreignKeys": [],
-              "indexes": [],
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "householdId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "pantry_items"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "households"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "householdId"
+                  ],
+                  "name": "pantry_items_householdId_idx_fb33d798",
+                  "prefix": "pantry_items_householdId_idx",
+                  "unique": false
+                }
+              ],
               "primaryKey": {
                 "columns": [
                   "id"
@@ -360,6 +777,7 @@
               "uniques": [
                 {
                   "columns": [
+                    "householdId",
                     "name"
                   ]
                 }
@@ -371,12 +789,34 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "16df9b92f802a3747711da3b60f15d71841c22425e53684f7d752eef93d6e4e3"
+    "storageHash": "bb0b05602491420ce733af658bca2121234f2b0dcaa3a2ce14055846f011967c"
   },
   "execution": {
-    "executionHash": "bbed922a1473e659dbd0ad0fc62cc9064081a84cc12aeb8f4708b872717abb01",
+    "executionHash": "3090b38b2dbba2ab62226cc86c84e04b9b43e56658bee69cda9572aea0781e4b",
     "mutations": {
       "defaults": [
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "column": "id",
+            "namespace": "public",
+            "table": "household_members"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "column": "id",
+            "namespace": "public",
+            "table": "households"
+          }
+        },
         {
           "onCreate": {
             "id": "uuidv4",

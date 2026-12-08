@@ -1,0 +1,803 @@
+[
+  {
+    "id": "dropConstraint.pantry_items.pantry_items_name_key",
+    "label": "Drop constraint \"pantry_items_name_key\" on \"pantry_items\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "pantry_items_name_key",
+        "table": "pantry_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"pantry_items_name_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "pantry_items_name_key",
+          "public",
+          "\"public\".\"pantry_items\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"pantry_items_name_key\"",
+        "sql": "ALTER TABLE \"public\".\"pantry_items\" DROP CONSTRAINT \"pantry_items_name_key\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"pantry_items_name_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "pantry_items_name_key",
+          "public",
+          "\"public\".\"pantry_items\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.household_members",
+    "label": "Create table \"household_members\"",
+    "summary": "Creates table \"household_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "household_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"household_members\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"household_members\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"household_members\"",
+        "sql": "CREATE TABLE \"public\".\"household_members\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"createdBy\" text NOT NULL,\n  \"householdId\" text NOT NULL,\n  \"id\" text NOT NULL,\n  \"updatedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"updatedBy\" text NOT NULL,\n  \"userId\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"household_members\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"household_members\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.households",
+    "label": "Create table \"households\"",
+    "summary": "Creates table \"households\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "households"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"households\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"households\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"households\"",
+        "sql": "CREATE TABLE \"public\".\"households\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"createdBy\" text NOT NULL,\n  \"id\" text NOT NULL,\n  \"name\" text DEFAULT 'My Household' NOT NULL,\n  \"updatedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"updatedBy\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"households\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"households\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data_migration.seed-default-household",
+    "label": "Data transform: seed-default-household",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Run seed-default-household",
+        "sql": "INSERT INTO \"public\".\"households\" (\"id\", \"name\", \"createdBy\", \"updatedBy\") VALUES ($1, $2, $3, $4)",
+        "params": [
+          "00000000-0000-4000-8000-000000000001",
+          "My Household",
+          "stub_24601",
+          "stub_24601"
+        ]
+      },
+      {
+        "description": "Run seed-default-household",
+        "sql": "INSERT INTO \"public\".\"household_members\" (\"id\", \"householdId\", \"userId\", \"createdBy\", \"updatedBy\") VALUES ($1, $2, $3, $4, $5)",
+        "params": [
+          "00000000-0000-4000-8000-000000000002",
+          "00000000-0000-4000-8000-000000000001",
+          "stub_24601",
+          "stub_24601",
+          "stub_24601"
+        ]
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "column.public.pantry_items.createdBy",
+    "label": "Add column \"createdBy\" to \"pantry_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "createdBy",
+        "table": "pantry_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"createdBy\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "createdBy"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"createdBy\"",
+        "sql": "ALTER TABLE \"public\".\"pantry_items\" ADD COLUMN \"createdBy\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"createdBy\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "createdBy"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data_migration.backfill-pantry_items-createdBy",
+    "label": "Data transform: backfill-pantry_items-createdBy",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [
+      {
+        "description": "Check backfill-pantry_items-createdBy has work to do",
+        "sql": "SELECT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"pantry_items\" WHERE \"createdBy\" IS NULL LIMIT 1) AS ok",
+        "params": []
+      }
+    ],
+    "execute": [
+      {
+        "description": "Run backfill-pantry_items-createdBy",
+        "sql": "UPDATE \"public\".\"pantry_items\" SET \"createdBy\" = $1 WHERE \"createdBy\" IS NULL",
+        "params": [
+          "stub_24601"
+        ]
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Verify backfill-pantry_items-createdBy resolved all violations",
+        "sql": "SELECT NOT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"pantry_items\" WHERE \"createdBy\" IS NULL LIMIT 1) AS ok",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.setNotNull.pantry_items.createdBy",
+    "label": "Set NOT NULL on \"pantry_items\".\"createdBy\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "createdBy",
+        "table": "pantry_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"createdBy\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "createdBy"
+        ]
+      },
+      {
+        "description": "ensure no NULL values in \"createdBy\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"public\".\"pantry_items\" WHERE \"createdBy\" IS NULL) AS \"result\"",
+        "params": []
+      }
+    ],
+    "execute": [
+      {
+        "description": "set NOT NULL on \"createdBy\"",
+        "sql": "ALTER TABLE \"public\".\"pantry_items\" ALTER COLUMN \"createdBy\" SET NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"createdBy\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "createdBy",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.pantry_items.householdId",
+    "label": "Add column \"householdId\" to \"pantry_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "householdId",
+        "table": "pantry_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"householdId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "householdId"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"householdId\"",
+        "sql": "ALTER TABLE \"public\".\"pantry_items\" ADD COLUMN \"householdId\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"householdId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "householdId"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data_migration.backfill-pantry_items-householdId",
+    "label": "Data transform: backfill-pantry_items-householdId",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [
+      {
+        "description": "Check backfill-pantry_items-householdId has work to do",
+        "sql": "SELECT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"pantry_items\" WHERE \"householdId\" IS NULL LIMIT 1) AS ok",
+        "params": []
+      }
+    ],
+    "execute": [
+      {
+        "description": "Run backfill-pantry_items-householdId",
+        "sql": "UPDATE \"public\".\"pantry_items\" SET \"householdId\" = $1 WHERE \"householdId\" IS NULL",
+        "params": [
+          "00000000-0000-4000-8000-000000000001"
+        ]
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Verify backfill-pantry_items-householdId resolved all violations",
+        "sql": "SELECT NOT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"pantry_items\" WHERE \"householdId\" IS NULL LIMIT 1) AS ok",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.setNotNull.pantry_items.householdId",
+    "label": "Set NOT NULL on \"pantry_items\".\"householdId\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "householdId",
+        "table": "pantry_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"householdId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "householdId"
+        ]
+      },
+      {
+        "description": "ensure no NULL values in \"householdId\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"public\".\"pantry_items\" WHERE \"householdId\" IS NULL) AS \"result\"",
+        "params": []
+      }
+    ],
+    "execute": [
+      {
+        "description": "set NOT NULL on \"householdId\"",
+        "sql": "ALTER TABLE \"public\".\"pantry_items\" ALTER COLUMN \"householdId\" SET NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"householdId\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "householdId",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.pantry_items.updatedBy",
+    "label": "Add column \"updatedBy\" to \"pantry_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "updatedBy",
+        "table": "pantry_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"updatedBy\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "updatedBy"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"updatedBy\"",
+        "sql": "ALTER TABLE \"public\".\"pantry_items\" ADD COLUMN \"updatedBy\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"updatedBy\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "updatedBy"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data_migration.backfill-pantry_items-updatedBy",
+    "label": "Data transform: backfill-pantry_items-updatedBy",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [
+      {
+        "description": "Check backfill-pantry_items-updatedBy has work to do",
+        "sql": "SELECT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"pantry_items\" WHERE \"updatedBy\" IS NULL LIMIT 1) AS ok",
+        "params": []
+      }
+    ],
+    "execute": [
+      {
+        "description": "Run backfill-pantry_items-updatedBy",
+        "sql": "UPDATE \"public\".\"pantry_items\" SET \"updatedBy\" = $1 WHERE \"updatedBy\" IS NULL",
+        "params": [
+          "stub_24601"
+        ]
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Verify backfill-pantry_items-updatedBy resolved all violations",
+        "sql": "SELECT NOT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"pantry_items\" WHERE \"updatedBy\" IS NULL LIMIT 1) AS ok",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.setNotNull.pantry_items.updatedBy",
+    "label": "Set NOT NULL on \"pantry_items\".\"updatedBy\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "updatedBy",
+        "table": "pantry_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"updatedBy\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "updatedBy"
+        ]
+      },
+      {
+        "description": "ensure no NULL values in \"updatedBy\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"public\".\"pantry_items\" WHERE \"updatedBy\" IS NULL) AS \"result\"",
+        "params": []
+      }
+    ],
+    "execute": [
+      {
+        "description": "set NOT NULL on \"updatedBy\"",
+        "sql": "ALTER TABLE \"public\".\"pantry_items\" ALTER COLUMN \"updatedBy\" SET NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"updatedBy\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "updatedBy",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.household_members.household_members_householdId_userId_key",
+    "label": "Add unique constraint on \"household_members\" (householdId, userId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "household_members_householdId_userId_key",
+        "table": "household_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"household_members_householdId_userId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "household_members_householdId_userId_key",
+          "public",
+          "\"public\".\"household_members\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"household_members_householdId_userId_key\"",
+        "sql": "ALTER TABLE \"public\".\"household_members\" ADD CONSTRAINT \"household_members_householdId_userId_key\" UNIQUE (\"householdId\", \"userId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"household_members_householdId_userId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "household_members_householdId_userId_key",
+          "public",
+          "\"public\".\"household_members\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.pantry_items.pantry_items_householdId_name_key",
+    "label": "Add unique constraint on \"pantry_items\" (householdId, name)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "pantry_items_householdId_name_key",
+        "table": "pantry_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"pantry_items_householdId_name_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "pantry_items_householdId_name_key",
+          "public",
+          "\"public\".\"pantry_items\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"pantry_items_householdId_name_key\"",
+        "sql": "ALTER TABLE \"public\".\"pantry_items\" ADD CONSTRAINT \"pantry_items_householdId_name_key\" UNIQUE (\"householdId\", \"name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"pantry_items_householdId_name_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "pantry_items_householdId_name_key",
+          "public",
+          "\"public\".\"pantry_items\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.household_members.household_members_householdId_idx_fb33d798",
+    "label": "Create index \"household_members_householdId_idx_fb33d798\" on \"household_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "household_members_householdId_idx_fb33d798",
+        "table": "household_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"household_members_householdId_idx_fb33d798\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"household_members_householdId_idx_fb33d798\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"household_members_householdId_idx_fb33d798\"",
+        "sql": "CREATE INDEX \"household_members_householdId_idx_fb33d798\" ON \"public\".\"household_members\" (\"householdId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"household_members_householdId_idx_fb33d798\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"household_members_householdId_idx_fb33d798\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.household_members.household_members_userId_idx_a489d58a",
+    "label": "Create index \"household_members_userId_idx_a489d58a\" on \"household_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "household_members_userId_idx_a489d58a",
+        "table": "household_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"household_members_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"household_members_userId_idx_a489d58a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"household_members_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"household_members_userId_idx_a489d58a\" ON \"public\".\"household_members\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"household_members_userId_idx_a489d58a\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"household_members_userId_idx_a489d58a\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.pantry_items.pantry_items_householdId_idx_fb33d798",
+    "label": "Create index \"pantry_items_householdId_idx_fb33d798\" on \"pantry_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "pantry_items_householdId_idx_fb33d798",
+        "table": "pantry_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"pantry_items_householdId_idx_fb33d798\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"pantry_items_householdId_idx_fb33d798\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"pantry_items_householdId_idx_fb33d798\"",
+        "sql": "CREATE INDEX \"pantry_items_householdId_idx_fb33d798\" ON \"public\".\"pantry_items\" (\"householdId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"pantry_items_householdId_idx_fb33d798\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"pantry_items_householdId_idx_fb33d798\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.household_members.household_members_householdId_fkey",
+    "label": "Add foreign key \"household_members_householdId_fkey\" on \"household_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "household_members_householdId_fkey",
+        "table": "household_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"household_members_householdId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "household_members_householdId_fkey",
+          "public",
+          "\"public\".\"household_members\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"household_members_householdId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"household_members\"\nADD CONSTRAINT \"household_members_householdId_fkey\"\nFOREIGN KEY (\"householdId\")\nREFERENCES \"public\".\"households\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"household_members_householdId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "household_members_householdId_fkey",
+          "public",
+          "\"public\".\"household_members\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.pantry_items.pantry_items_householdId_fkey",
+    "label": "Add foreign key \"pantry_items_householdId_fkey\" on \"pantry_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "pantry_items_householdId_fkey",
+        "table": "pantry_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"pantry_items_householdId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "pantry_items_householdId_fkey",
+          "public",
+          "\"public\".\"pantry_items\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"pantry_items_householdId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"pantry_items\"\nADD CONSTRAINT \"pantry_items_householdId_fkey\"\nFOREIGN KEY (\"householdId\")\nREFERENCES \"public\".\"households\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"pantry_items_householdId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "pantry_items_householdId_fkey",
+          "public",
+          "\"public\".\"pantry_items\""
+        ]
+      }
+    ]
+  }
+]

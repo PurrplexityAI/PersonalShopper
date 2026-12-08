@@ -1,6 +1,7 @@
 export interface PantryItem {
   id: string;
-  name: string; // Must be unique (case-insensitive)
+  householdId?: string;
+  name: string; // Must be unique within household (case-insensitive)
   category: string;
   inStock: boolean;
   quantity: number;
@@ -17,6 +18,8 @@ export interface PantryItem {
   notes?: string;
   createdAt: string;
   updatedAt: string;
+  createdBy?: string;
+  updatedBy?: string;
 }
 
 export type UrgencyLevel = "critical" | "high" | "medium" | "low";

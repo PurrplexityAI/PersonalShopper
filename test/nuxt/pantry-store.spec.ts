@@ -231,8 +231,10 @@ describe("Pinia Pantry Store", () => {
 
   it("handles checkOffShoppingItem by unshifting to sessionPurchased and deduplicating", async () => {
     const store = usePantryStore();
-    registerEndpoint("/api/shopping-list/item-1/check", () => ({ success: true }));
-    registerEndpoint("/api/shopping-list/item-2/check", () => ({ success: true }));
+    const householdId = "00000000-0000-4000-8000-000000000001";
+    store.setHouseholdId(householdId);
+    registerEndpoint(`/api/household/${householdId}/shopping-list/item-1/check`, () => ({ success: true }));
+    registerEndpoint(`/api/household/${householdId}/shopping-list/item-2/check`, () => ({ success: true }));
     store.loadData = vi.fn().mockResolvedValue(undefined);
 
     const item1: PantryItem = {
@@ -293,10 +295,12 @@ describe("Pinia Pantry Store", () => {
     expect(store.sessionPurchased[1].id).toBe("item-2");
   });
 
-  it("handles uncheckShoppingItem by removing from sessionPurchased and calling PUT /api/pantry/:id with rollback payload", async () => {
+  it("handles uncheckShoppingItem by removing from sessionPurchased and calling PUT /api/household/:householdId/pantry/:id with rollback payload", async () => {
     const store = usePantryStore();
+    const householdId = "00000000-0000-4000-8000-000000000001";
+    store.setHouseholdId(householdId);
     let putPayload: Record<string, unknown> | null = null;
-    registerEndpoint("/api/pantry/item-1", async (event) => {
+    registerEndpoint(`/api/household/${householdId}/pantry/item-1`, async (event) => {
       putPayload = await readBody(event);
       return { success: true };
     });
@@ -342,12 +346,14 @@ describe("Pinia Pantry Store", () => {
 
   it("restores pre-tick purchase date when unticking even if item.lastPurchasedAtPrevious was null", async () => {
     const store = usePantryStore();
+    const householdId = "00000000-0000-4000-8000-000000000001";
+    store.setHouseholdId(householdId);
     let putPayload: Record<string, unknown> | null = null;
-    registerEndpoint("/api/pantry/item-orig", async (event) => {
+    registerEndpoint(`/api/household/${householdId}/pantry/item-orig`, async (event) => {
       putPayload = await readBody(event);
       return { success: true };
     });
-    registerEndpoint("/api/shopping-list/item-orig/check", () => ({
+    registerEndpoint(`/api/household/${householdId}/shopping-list/item-orig/check`, () => ({
       success: true,
       data: { ...item, lastPurchasedAtPrevious: originalPurchaseDate, inStock: true, inShoppingList: false },
     }));

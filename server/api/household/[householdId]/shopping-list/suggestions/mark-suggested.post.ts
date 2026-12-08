@@ -1,4 +1,4 @@
-export default defineApiHandler(async (event, { db }) => {
+export default defineHouseholdApiHandler(async (event, { db }) => {
   const body = await readBody<{ itemIds?: string[] }>(event);
   const itemIds = body?.itemIds || [];
   if (itemIds.length > 0) {

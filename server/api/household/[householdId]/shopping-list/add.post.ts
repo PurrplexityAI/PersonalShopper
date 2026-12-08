@@ -1,4 +1,4 @@
-export default defineApiHandler(async (event, { db }) => {
+export default defineHouseholdApiHandler(async (event, { db }) => {
   const body = await readBody(event);
   const { nameOrId, quantity, category, frequencyDays, unit } = body;
   if (!nameOrId || typeof nameOrId !== "string") {

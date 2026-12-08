@@ -6,10 +6,23 @@ import type { DbClient } from "~~/server/utils/prismaClient";
 describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => {
   let mockCtx: MockContext;
   let repo: PrismaPantryRepository;
+  let householdUpdateMock: ReturnType<typeof vi.fn>;
+  const householdId = "00000000-0000-4000-8000-000000000001";
+  const userId = "stub_24601";
 
   beforeEach(() => {
     mockCtx = createMockContext();
-    repo = new PrismaPantryRepository(mockCtx.db as unknown as DbClient);
+    householdUpdateMock = vi.fn().mockResolvedValue({});
+    mockCtx.db.orm.public.Household.where = vi.fn().mockReturnValue({
+      update: householdUpdateMock,
+    }) as unknown as never;
+    mockCtx.db.transaction.mockImplementation(async (fn) =>
+      fn(mockCtx.db as unknown as never)
+    );
+    repo = new PrismaPantryRepository(mockCtx.db as unknown as DbClient, {
+      householdId,
+      userId,
+    });
   });
 
   it("creates pantry items and enforces case-insensitive name uniqueness", async () => {
@@ -51,6 +64,18 @@ describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => 
     expect(item1.name).toBe("Organic Sourdough Bread");
     expect(item1.frequencyLabel).toBe("Weekly (7d)");
     expect(item1.nextDueDate).toBeDefined();
+    expect(mockCtx.db.orm.public.PantryItem.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        householdId,
+        createdBy: userId,
+        updatedBy: userId,
+      })
+    );
+    expect(householdUpdateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        updatedBy: userId,
+      })
+    );
 
     // Second attempt: duplicate found with case-insensitive check
     mockCtx.db.orm.public.PantryItem.where = vi.fn().mockReturnValue({
@@ -297,9 +322,17 @@ describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => 
     const testDate = new Date("2026-09-15T10:00:00.000Z");
     await repo.markSuggested(["id-1", "id-2"], testDate);
 
-    expect(updateMock).toHaveBeenCalledWith({
-      lastSuggestedAt: testDate.toISOString(),
-    });
+    expect(updateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lastSuggestedAt: testDate.toISOString(),
+        updatedBy: userId,
+      })
+    );
+    expect(householdUpdateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        updatedBy: userId,
+      })
+    );
   });
 });
 

@@ -1,24 +1,58 @@
 // use prisma-8
 
-model PantryItem {
-  id                   String             @id @default(uuid())
-  name                 String             @unique
-  category             String             @default("General")
-  inStock              Boolean            @default(true)
-  quantity             Int                @default(1)
-  unit                 String             @default("items")
-  frequencyDays        Float              @default(7)
-  frequencyLabel       String             @default("Weekly (7d)")
-  autoFrequency        Boolean            @default(true)
-  lastSuggestedAt      TimestamptzString?
-  lastPurchasedAt      TimestamptzString?
-  lastPurchasedAtPrevious TimestamptzString?
-  nextDueDate          TimestamptzString?
-  inShoppingList       Boolean            @default(false)
-  shoppingListQuantity Int                @default(1)
-  notes                String?
-  createdAt            TimestamptzString  @default(now())
-  updatedAt            TimestamptzString  @default(now())
+model Household {
+  id        String            @id @default(uuid())
+  name      String            @default("My Household")
+  createdAt TimestamptzString @default(now())
+  updatedAt TimestamptzString @default(now())
+  createdBy String
+  updatedBy String
 
+  @@map("households")
+}
+
+model HouseholdMember {
+  id          String            @id @default(uuid())
+  householdId String
+  userId      String
+  createdAt   TimestamptzString @default(now())
+  updatedAt   TimestamptzString @default(now())
+  createdBy   String
+  updatedBy   String
+
+  household   Household         @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@unique([householdId, userId])
+  @@index([userId])
+  @@map("household_members")
+}
+
+model PantryItem {
+  id                      String             @id @default(uuid())
+  householdId             String
+  name                    String
+  category                String             @default("General")
+  inStock                 Boolean            @default(true)
+  quantity                Int                @default(1)
+  unit                    String             @default("items")
+  frequencyDays           Float              @default(7)
+  frequencyLabel          String             @default("Weekly (7d)")
+  autoFrequency           Boolean            @default(true)
+  lastSuggestedAt         TimestamptzString?
+  lastPurchasedAt         TimestamptzString?
+  lastPurchasedAtPrevious TimestamptzString?
+  nextDueDate             TimestamptzString?
+  inShoppingList          Boolean            @default(false)
+  shoppingListQuantity    Int                @default(1)
+  notes                   String?
+  createdAt               TimestamptzString  @default(now())
+  updatedAt               TimestamptzString  @default(now())
+  createdBy               String
+  updatedBy               String
+
+  household               Household          @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@unique([householdId, name])
+  @@index([householdId])
   @@map("pantry_items")
 }

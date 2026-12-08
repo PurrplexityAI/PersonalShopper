@@ -124,8 +124,10 @@ describe("ShoppingListView component", () => {
     });
 
     it("auto-opens desktop suggestions drawer on first session entry when suggestions exist and labels it 'Do you need?'", async () => {
-      registerEndpoint("/api/shopping-list/suggestions/mark-suggested", () => ({ success: true, count: 1 }));
       const store = usePantryStore();
+      const householdId = "00000000-0000-4000-8000-000000000001";
+      store.setHouseholdId(householdId);
+      registerEndpoint(`/api/household/${householdId}/shopping-list/suggestions/mark-suggested`, () => ({ success: true, count: 1 }));
       store.hasCheckedSuggestionsSession = false;
       store.items = [
         {

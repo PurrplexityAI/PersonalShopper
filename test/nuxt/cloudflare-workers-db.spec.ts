@@ -8,11 +8,12 @@ import {
   createLazyPrismaClient,
   type DbClient,
 } from "~~/server/utils/prismaClient";
-import { createRequestDb } from "~~/server/utils/db";
+import * as dbModule from "~~/server/utils/db";
 import * as authModule from "~~/server/utils/auth";
-import { defineApiHandler } from "~~/server/utils/apiHandler";
+import { defineApiHandler, defineHouseholdApiHandler } from "~~/server/utils/apiHandler";
 
 vi.mock("~~/server/utils/auth", { spy: true });
+vi.mock("~~/server/utils/db", { spy: true });
 
 describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
   beforeEach(() => {
@@ -140,7 +141,7 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
     }
   });
 
-  it("createRequestDb exposes client and pantryRepository without connecting eagerly", () => {
+  it("createRequestDb exposes client without connecting eagerly", () => {
     const waitUntilPromises: Promise<unknown>[] = [];
     const mockWaitUntil = vi.fn((p: Promise<unknown>) => {
       waitUntilPromises.push(p);
@@ -156,9 +157,8 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
 
     const connectSpy = vi.spyOn(Client.prototype, "connect").mockResolvedValue(undefined);
     try {
-      const req = createRequestDb(mockEvent);
+      const req = dbModule.createRequestDb(mockEvent);
       expect(req.db.client).toBeDefined();
-      expect(req.db.pantryRepository).toBeDefined();
       expect(req.isConnected()).toBe(false);
       expect(connectSpy).not.toHaveBeenCalled();
 
@@ -227,7 +227,6 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
     const handler = defineApiHandler(async (_event, { userId, db }) => {
       expect(userId).toBe("stub_24601");
       expect(db.client).toBeDefined();
-      expect(db.pantryRepository).toBeDefined();
       return { ok: true };
     });
 
@@ -256,7 +255,7 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
     const handler = defineApiHandler(
       async (_event, { userId, db }) => {
         expect(userId).toBeNull();
-        expect(db.pantryRepository).toBeDefined();
+        expect(db.client).toBeDefined();
         return "anon-ok";
       },
       { allowAnonymous: true }
@@ -297,5 +296,82 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
       connectSpy.mockRestore();
       endSpy.mockRestore();
     }
+  });
+
+  it("defineHouseholdApiHandler rejects missing or invalid householdId with 400", async () => {
+    const mockEvent = { context: { params: { householdId: "not-a-uuid" } } } as unknown as H3Event;
+    const inner = vi.fn();
+    const handler = defineHouseholdApiHandler(inner);
+
+    await expect(handler(mockEvent)).rejects.toMatchObject({
+      statusCode: 400,
+    });
+    expect(inner).not.toHaveBeenCalled();
+  });
+
+  it("defineHouseholdApiHandler returns 404 when household does not exist", async () => {
+    const householdId = "00000000-0000-4000-8000-000000000999";
+    const dispose = vi.fn();
+    vi.spyOn(dbModule, "createRequestDb").mockReturnValueOnce({
+      db: {
+        client: {
+          orm: {
+            public: {
+              Household: {
+                where: vi.fn().mockReturnValue({
+                  first: vi.fn().mockResolvedValue(null),
+                }),
+              },
+            },
+          },
+        } as unknown as DbClient,
+      },
+      isConnected: () => false,
+      dispose,
+    });
+
+    const mockEvent = { context: { params: { householdId } } } as unknown as H3Event;
+    const inner = vi.fn();
+    const handler = defineHouseholdApiHandler(inner);
+
+    await expect(handler(mockEvent)).rejects.toMatchObject({
+      statusCode: 404,
+    });
+    expect(inner).not.toHaveBeenCalled();
+    expect(dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it("defineHouseholdApiHandler provides householdId and pantryRepository when household exists", async () => {
+    const householdId = "00000000-0000-4000-8000-000000000001";
+    const dispose = vi.fn();
+    vi.spyOn(dbModule, "createRequestDb").mockReturnValueOnce({
+      db: {
+        client: {
+          orm: {
+            public: {
+              Household: {
+                where: vi.fn().mockReturnValue({
+                  first: vi.fn().mockResolvedValue({ id: householdId, name: "My Household" }),
+                }),
+              },
+            },
+          },
+        } as unknown as DbClient,
+      },
+      isConnected: () => false,
+      dispose,
+    });
+
+    const mockEvent = { context: { params: { householdId } } } as unknown as H3Event;
+    const handler = defineHouseholdApiHandler(async (_event, ctx) => {
+      expect(ctx.userId).toBe("stub_24601");
+      expect(ctx.householdId).toBe(householdId);
+      expect(ctx.db.client).toBeDefined();
+      expect(ctx.db.pantryRepository).toBeDefined();
+      return { ok: true };
+    });
+
+    await expect(handler(mockEvent)).resolves.toEqual({ ok: true });
+    expect(dispose).toHaveBeenCalledTimes(1);
   });
 });

@@ -18,6 +18,7 @@ function getErrorMessage(err: unknown): string {
 
 export const usePantryStore = defineStore("pantry", {
   state: () => ({
+    householdId: null as string | null,
     items: [] as PantryItem[],
     categories: [] as string[],
     activeTab: "shopping" as ActiveTab,
@@ -129,7 +130,19 @@ export const usePantryStore = defineStore("pantry", {
       }
     },
 
+    setHouseholdId(householdId: string) {
+      this.householdId = householdId;
+    },
+
+    householdApi(path: string): string {
+      if (!this.householdId) {
+        throw new Error("Household ID is not initialized");
+      }
+      return `/api/household/${this.householdId}${path}`;
+    },
+
     async loadData(isSilent = false) {
+      if (!this.householdId) return;
       if (!isSilent) this.isRefreshing = true;
 
       // Purge any legacy localStorage cache if present
@@ -143,8 +156,8 @@ export const usePantryStore = defineStore("pantry", {
 
       try {
         const [pantryRes, catRes] = await Promise.all([
-          $fetch<{ success: boolean; data: PantryItem[] }>("/api/pantry"),
-          $fetch<{ success: boolean; data: string[] }>("/api/pantry/categories"),
+          $fetch<{ success: boolean; data: PantryItem[] }>(this.householdApi("/pantry")),
+          $fetch<{ success: boolean; data: string[] }>(this.householdApi("/pantry/categories")),
         ]);
 
         if (pantryRes && pantryRes.data) {
@@ -185,9 +198,12 @@ export const usePantryStore = defineStore("pantry", {
 
     async toggleStock(id: string) {
       try {
-        const res = await $fetch<{ success: boolean; data: PantryItem }>(`/api/pantry/${id}/toggle-stock`, {
-          method: "POST",
-        });
+        const res = await $fetch<{ success: boolean; data: PantryItem }>(
+          this.householdApi(`/pantry/${id}/toggle-stock`),
+          {
+            method: "POST",
+          }
+        );
         const updated = res.data;
         this.notify(
           `"${updated.name}" is now ${updated.inStock ? "In Stock" : "Out of Stock"}`,
@@ -211,13 +227,13 @@ export const usePantryStore = defineStore("pantry", {
     async savePantryItem(data: CreatePantryItemDto) {
       try {
         if (this.editingItem) {
-          await $fetch("/api/pantry/" + this.editingItem.id, {
+          await $fetch(this.householdApi(`/pantry/${this.editingItem.id}`), {
             method: "PUT",
             body: data,
-          },);
+          });
           this.notify(`Updated "${data.name || this.editingItem.name}"`, undefined, "success");
         } else {
-          await $fetch("/api/pantry", {
+          await $fetch(this.householdApi("/pantry"), {
             method: "POST",
             body: data,
           });
@@ -236,7 +252,7 @@ export const usePantryStore = defineStore("pantry", {
         return;
       }
       try {
-        await $fetch("/api/pantry/" + item.id, {
+        await $fetch(this.householdApi(`/pantry/${item.id}`), {
           method: "DELETE",
         });
         this.notify(`Deleted "${item.name}" from pantry`, undefined, "info");
@@ -255,7 +271,7 @@ export const usePantryStore = defineStore("pantry", {
     }): Promise<PantryItem | null> {
       try {
         const res = await $fetch<{ success: boolean; data: PantryItem; message: string; createdInPantry: boolean }>(
-          "/api/shopping-list/add",
+          this.householdApi("/shopping-list/add"),
           {
             method: "POST",
             body: payload,
@@ -292,9 +308,12 @@ export const usePantryStore = defineStore("pantry", {
           found.inShoppingList = false;
         }
 
-        const res = await $fetch<{ success: boolean; data: PantryItem }>(`/api/shopping-list/${item.id}/check`, {
-          method: "POST",
-        });
+        const res = await $fetch<{ success: boolean; data: PantryItem }>(
+          this.householdApi(`/shopping-list/${item.id}/check`),
+          {
+            method: "POST",
+          }
+        );
         if (res?.data?.id) {
           const idx = this.items.findIndex((i) => i.id === item.id);
           if (idx !== -1) {
@@ -322,7 +341,7 @@ export const usePantryStore = defineStore("pantry", {
           found.lastPurchasedAtPrevious = null;
         }
 
-        await $fetch(("/api/pantry/" + item.id) as string, {
+        await $fetch(this.householdApi(`/pantry/${item.id}`), {
           method: "PUT",
           body: {
             lastPurchasedAt: rollbackDate,
@@ -345,7 +364,7 @@ export const usePantryStore = defineStore("pantry", {
         const found = this.items.find((i) => i.id === item.id);
         if (found) found.inShoppingList = false;
 
-        await $fetch(("/api/pantry/" + item.id) as string, {
+        await $fetch(this.householdApi(`/pantry/${item.id}`), {
           method: "PUT",
           body: { inShoppingList: false },
         });
@@ -369,7 +388,7 @@ export const usePantryStore = defineStore("pantry", {
         }
       }
       try {
-        await $fetch("/api/shopping-list/suggestions/mark-suggested", {
+        await $fetch(this.householdApi("/shopping-list/suggestions/mark-suggested"), {
           method: "POST",
           body: { itemIds },
         });
@@ -384,7 +403,7 @@ export const usePantryStore = defineStore("pantry", {
         if (found) {
           Object.assign(found, updates);
         }
-        await $fetch(("/api/pantry/" + id) as string, {
+        await $fetch(this.householdApi(`/pantry/${id}`), {
           method: "PUT",
           body: updates,
         });
@@ -401,7 +420,7 @@ export const usePantryStore = defineStore("pantry", {
         const item = this.items.find((i) => i.id === id);
         if (item) item.shoppingListQuantity = quantity;
 
-        await $fetch(`/api/shopping-list/${id}/quantity`, {
+        await $fetch(this.householdApi(`/shopping-list/${id}/quantity`), {
           method: "PUT",
           body: { quantity },
         });
@@ -414,7 +433,7 @@ export const usePantryStore = defineStore("pantry", {
     async addBulkToShoppingList(itemIds: string[]) {
       try {
         const res = await $fetch<{ success: boolean; data: PantryItem[]; message: string }>(
-          "/api/shopping-list/add-bulk",
+          this.householdApi("/shopping-list/add-bulk"),
           {
             method: "POST",
             body: { itemIds },

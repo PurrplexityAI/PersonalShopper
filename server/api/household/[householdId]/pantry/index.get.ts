@@ -1,6 +1,6 @@
 import { evaluateItemCadence } from "~~/app/utils/cadence";
 
-export default defineApiHandler(async (event, { db }) => {
+export default defineHouseholdApiHandler(async (event, { db }) => {
   const query = getQuery(event);
   let items = await db.pantryRepository.getAll();
 

@@ -1,3 +1,4 @@
+import { and } from "@prisma/orm-postgres/orm-client";
 import type {
   PantryItem,
   ShoppingSuggestion,
@@ -8,6 +9,11 @@ import type {
 import type { PantryRepository } from "./repository";
 import { calculateNextDueDate, getFrequencyLabel, generateSuggestions } from "~~/app/utils/cadence";
 import { createPrismaClient, type DbClient } from "./prismaClient";
+
+export interface RepositoryScope {
+  householdId: string;
+  userId?: string | null;
+}
 
 function toIsoString(val: unknown): string | null {
   if (!val) return null;
@@ -24,6 +30,7 @@ function toIsoString(val: unknown): string | null {
 
 export interface PantryItemRow {
   id: string;
+  householdId?: string;
   name: string;
   category: string;
   inStock: boolean;
@@ -41,13 +48,19 @@ export interface PantryItemRow {
   notes?: string | null;
   createdAt: unknown;
   updatedAt: unknown;
+  createdBy?: string;
+  updatedBy?: string;
 }
 
 export function toPantryItem(row: PantryItemRow): PantryItem {
   const r = (row as unknown) as Record<string, unknown>;
   const autoFreq = r.autoFrequency !== undefined ? r.autoFrequency : r.auto_frequency;
+  const householdId = (r.householdId ?? r.household_id) as string | undefined;
+  const createdBy = (r.createdBy ?? r.created_by) as string | undefined;
+  const updatedBy = (r.updatedBy ?? r.updated_by) as string | undefined;
   return {
     id: row.id,
+    householdId,
     name: row.name,
     category: row.category,
     inStock: Boolean(row.inStock),
@@ -65,23 +78,43 @@ export function toPantryItem(row: PantryItemRow): PantryItem {
     notes: row.notes || undefined,
     createdAt: toIsoString(r.createdAt ?? r.created_at) || new Date().toISOString(),
     updatedAt: toIsoString(r.updatedAt ?? r.updated_at) || new Date().toISOString(),
+    createdBy,
+    updatedBy,
   };
 }
 
+type DbOrmClient = Pick<DbClient, "orm">;
+
 export class PrismaPantryRepository implements PantryRepository {
   private client: DbClient;
+  private householdId: string;
+  private actorId: string;
 
-  constructor(client?: DbClient) {
+  constructor(client: DbClient | undefined, scope: RepositoryScope) {
     this.client = client ?? createPrismaClient();
+    this.householdId = scope.householdId;
+    this.actorId = scope.userId || "system";
+  }
+
+  private async touchHousehold(db: DbOrmClient, timestampIso: string): Promise<void> {
+    await db.orm.public.Household.where({ id: this.householdId }).update({
+      updatedAt: timestampIso,
+      updatedBy: this.actorId,
+    });
   }
 
   async getAll(): Promise<PantryItem[]> {
-    const rows = await this.client.orm.public.PantryItem.all();
+    const rows = await this.client.orm.public.PantryItem.where({
+      householdId: this.householdId,
+    }).all();
     return rows.map(toPantryItem);
   }
 
   async getById(id: string): Promise<PantryItem | null> {
-    const row = await this.client.orm.public.PantryItem.where({ id }).first();
+    const row = await this.client.orm.public.PantryItem.where({
+      id,
+      householdId: this.householdId,
+    }).first();
     return row ? toPantryItem(row) : null;
   }
 
@@ -89,7 +122,7 @@ export class PrismaPantryRepository implements PantryRepository {
     const trimmed = name.trim();
     if (!trimmed) return null;
     const row = await this.client.orm.public.PantryItem.where((p) =>
-      p.name.ilike(trimmed)
+      and(p.householdId.eq(this.householdId), p.name.ilike(trimmed))
     ).first();
     return row ? toPantryItem(row) : null;
   }
@@ -126,30 +159,45 @@ export class PrismaPantryRepository implements PantryRepository {
     }
 
     const now = new Date();
+    const nowIso = now.toISOString();
     const frequencyDays = data.frequencyDays ?? 7;
     const frequencyLabel = getFrequencyLabel(Math.round(frequencyDays));
-    const lastPurchasedAt = data.lastPurchasedAt !== undefined ? data.lastPurchasedAt : (data.inStock !== false ? now.toISOString() : null);
+    const lastPurchasedAt =
+      data.lastPurchasedAt !== undefined
+        ? data.lastPurchasedAt
+        : data.inStock !== false
+          ? nowIso
+          : null;
     const nextDueDate = calculateNextDueDate(lastPurchasedAt, Math.round(frequencyDays));
     const autoFrequency = data.autoFrequency ?? true;
     const lastSuggestedAt = data.lastSuggestedAt ? toIsoString(data.lastSuggestedAt) : null;
-    const lastPurchasedAtPrevious = data.lastPurchasedAtPrevious ? toIsoString(data.lastPurchasedAtPrevious) : null;
+    const lastPurchasedAtPrevious = data.lastPurchasedAtPrevious
+      ? toIsoString(data.lastPurchasedAtPrevious)
+      : null;
 
-    const row = await this.client.orm.public.PantryItem.create({
-      name: trimmedName,
-      category: data.category?.trim() || "General",
-      inStock: data.inStock ?? true,
-      quantity: data.quantity ?? 1,
-      unit: data.unit?.trim() || "items",
-      frequencyDays,
-      frequencyLabel,
-      autoFrequency,
-      lastSuggestedAt,
-      lastPurchasedAt: lastPurchasedAt || null,
-      lastPurchasedAtPrevious,
-      nextDueDate: nextDueDate || null,
-      inShoppingList: data.inShoppingList ?? false,
-      shoppingListQuantity: data.shoppingListQuantity ?? 1,
-      notes: data.notes?.trim() || null,
+    const row = await this.client.transaction(async (tx) => {
+      const created = await tx.orm.public.PantryItem.create({
+        householdId: this.householdId,
+        name: trimmedName,
+        category: data.category?.trim() || "General",
+        inStock: data.inStock ?? true,
+        quantity: data.quantity ?? 1,
+        unit: data.unit?.trim() || "items",
+        frequencyDays,
+        frequencyLabel,
+        autoFrequency,
+        lastSuggestedAt,
+        lastPurchasedAt: lastPurchasedAt || null,
+        lastPurchasedAtPrevious,
+        nextDueDate: nextDueDate || null,
+        inShoppingList: data.inShoppingList ?? false,
+        shoppingListQuantity: data.shoppingListQuantity ?? 1,
+        notes: data.notes?.trim() || null,
+        createdBy: this.actorId,
+        updatedBy: this.actorId,
+      });
+      await this.touchHousehold(tx, nowIso);
+      return created;
     });
 
     return toPantryItem(row);
@@ -170,7 +218,11 @@ export class PrismaPantryRepository implements PantryRepository {
       updates.name = trimmed;
     }
 
-    const updateData: Record<string, unknown> = {};
+    const nowIso = new Date().toISOString();
+    const updateData: Record<string, unknown> = {
+      updatedAt: nowIso,
+      updatedBy: this.actorId,
+    };
     if (updates.name !== undefined) updateData.name = updates.name;
     if (updates.category !== undefined) updateData.category = updates.category;
     if (updates.inStock !== undefined) updateData.inStock = updates.inStock;
@@ -181,10 +233,13 @@ export class PrismaPantryRepository implements PantryRepository {
     if (updates.notes !== undefined) updateData.notes = updates.notes;
     if (updates.autoFrequency !== undefined) updateData.autoFrequency = updates.autoFrequency;
     if (updates.lastSuggestedAt !== undefined) updateData.lastSuggestedAt = updates.lastSuggestedAt;
-    if (updates.lastPurchasedAtPrevious !== undefined) updateData.lastPurchasedAtPrevious = updates.lastPurchasedAtPrevious;
+    if (updates.lastPurchasedAtPrevious !== undefined) {
+      updateData.lastPurchasedAtPrevious = updates.lastPurchasedAtPrevious;
+    }
 
     const frequencyDays = updates.frequencyDays !== undefined ? updates.frequencyDays : current.frequencyDays;
-    const lastPurchasedAt = updates.lastPurchasedAt !== undefined ? updates.lastPurchasedAt : current.lastPurchasedAt;
+    const lastPurchasedAt =
+      updates.lastPurchasedAt !== undefined ? updates.lastPurchasedAt : current.lastPurchasedAt;
 
     if (updates.frequencyDays !== undefined) {
       updateData.frequencyDays = updates.frequencyDays;
@@ -197,7 +252,14 @@ export class PrismaPantryRepository implements PantryRepository {
       updateData.nextDueDate = calculateNextDueDate(lastPurchasedAt, Math.round(frequencyDays)) || null;
     }
 
-    const row = await this.client.orm.public.PantryItem.where({ id }).update(updateData);
+    const row = await this.client.transaction(async (tx) => {
+      const updated = await tx.orm.public.PantryItem.where({
+        id,
+        householdId: this.householdId,
+      }).update(updateData);
+      await this.touchHousehold(tx, nowIso);
+      return updated;
+    });
     return toPantryItem(row);
   }
 
@@ -206,12 +268,22 @@ export class PrismaPantryRepository implements PantryRepository {
     if (!existing) {
       return false;
     }
-    await this.client.orm.public.PantryItem.where({ id }).delete();
+    const nowIso = new Date().toISOString();
+    await this.client.transaction(async (tx) => {
+      await tx.orm.public.PantryItem.where({
+        id,
+        householdId: this.householdId,
+      }).delete();
+      await this.touchHousehold(tx, nowIso);
+    });
     return true;
   }
 
   async getShoppingList(): Promise<PantryItem[]> {
-    const rows = await this.client.orm.public.PantryItem.where({ inShoppingList: true }).all();
+    const rows = await this.client.orm.public.PantryItem.where({
+      householdId: this.householdId,
+      inShoppingList: true,
+    }).all();
     return rows.map(toPantryItem);
   }
 
@@ -300,8 +372,15 @@ export class PrismaPantryRepository implements PantryRepository {
   async markSuggested(itemIds: string[], now: Date = new Date()): Promise<void> {
     if (!itemIds || itemIds.length === 0) return;
     const nowIso = now.toISOString();
-    await this.client.orm.public.PantryItem.where((p) => p.id.in(itemIds)).update({
-      lastSuggestedAt: nowIso,
+    await this.client.transaction(async (tx) => {
+      await tx.orm.public.PantryItem.where((p) =>
+        and(p.householdId.eq(this.householdId), p.id.in(itemIds))
+      ).update({
+        lastSuggestedAt: nowIso,
+        updatedAt: nowIso,
+        updatedBy: this.actorId,
+      });
+      await this.touchHousehold(tx, nowIso);
     });
   }
 }
