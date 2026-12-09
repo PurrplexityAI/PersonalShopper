@@ -88,9 +88,13 @@ Copy the example environment configuration:
 
 ```shell
 copy .env.example .env
+copy .env.example .env.test
 ```
 
-Configure your PostgreSQL connection strings in `.env`:
+`.env` is used by the application and `.env.test` is used by the test suite. Configure both if you are running the test suite.
+
+Configure your PostgreSQL connection strings:
+
 - `NUXT_DATABASE_URL`: Connection pooler URL (e.g. Supabase transaction pooler on port 6543) used by runtime API endpoints.
 - `NUXT_DIRECT_URL`: Direct PostgreSQL connection (port 5432) used by Prisma 8 CLI for contracts and migrations.
 
