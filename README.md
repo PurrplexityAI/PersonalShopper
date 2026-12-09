@@ -79,6 +79,7 @@ git clone https://github.com/PurrplexityAI/PersonalShopper.git
 cd PersonalShopper
 npm install
 npx nuxt prepare
+npx playwright install
 ```
 
 ### Environment Configuration
