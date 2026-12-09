@@ -6,6 +6,15 @@ export default defineNuxtConfig({
     compatibilityVersion: 4,
   },
   compatibilityDate: "2026-09-25",
+  runtimeConfig: {
+    public: {
+      auth0: {
+        domain: "",
+        clientId: "",
+        audience: "",
+      },
+    },
+  },
   $production: {
     nitro: {
       preset: "cloudflare_module",

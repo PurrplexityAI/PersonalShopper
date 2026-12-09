@@ -155,9 +155,10 @@ export const usePantryStore = defineStore("pantry", {
       }
 
       try {
+        const { $api } = useNuxtApp();
         const [pantryRes, catRes] = await Promise.all([
-          $fetch<{ success: boolean; data: PantryItem[] }>(this.householdApi("/pantry")),
-          $fetch<{ success: boolean; data: string[] }>(this.householdApi("/pantry/categories")),
+          $api<{ success: boolean; data: PantryItem[] }>(this.householdApi("/pantry")),
+          $api<{ success: boolean; data: string[] }>(this.householdApi("/pantry/categories")),
         ]);
 
         if (pantryRes && pantryRes.data) {
@@ -198,7 +199,8 @@ export const usePantryStore = defineStore("pantry", {
 
     async toggleStock(id: string) {
       try {
-        const res = await $fetch<{ success: boolean; data: PantryItem }>(
+        const { $api } = useNuxtApp();
+        const res = await $api<{ success: boolean; data: PantryItem }>(
           this.householdApi(`/pantry/${id}/toggle-stock`),
           {
             method: "POST",
@@ -226,14 +228,15 @@ export const usePantryStore = defineStore("pantry", {
 
     async savePantryItem(data: CreatePantryItemDto) {
       try {
+        const { $api } = useNuxtApp();
         if (this.editingItem) {
-          await $fetch(this.householdApi(`/pantry/${this.editingItem.id}`), {
+          await $api(this.householdApi(`/pantry/${this.editingItem.id}`), {
             method: "PUT",
             body: data,
           });
           this.notify(`Updated "${data.name || this.editingItem.name}"`, undefined, "success");
         } else {
-          await $fetch(this.householdApi("/pantry"), {
+          await $api(this.householdApi("/pantry"), {
             method: "POST",
             body: data,
           });
@@ -252,7 +255,8 @@ export const usePantryStore = defineStore("pantry", {
         return;
       }
       try {
-        await $fetch(this.householdApi(`/pantry/${item.id}`), {
+        const { $api } = useNuxtApp();
+        await $api(this.householdApi(`/pantry/${item.id}`), {
           method: "DELETE",
         });
         this.notify(`Deleted "${item.name}" from pantry`, undefined, "info");
@@ -270,7 +274,8 @@ export const usePantryStore = defineStore("pantry", {
       unit?: string;
     }): Promise<PantryItem | null> {
       try {
-        const res = await $fetch<{ success: boolean; data: PantryItem; message: string; createdInPantry: boolean }>(
+        const { $api } = useNuxtApp();
+        const res = await $api<{ success: boolean; data: PantryItem; message: string; createdInPantry: boolean }>(
           this.householdApi("/shopping-list/add"),
           {
             method: "POST",
@@ -308,7 +313,8 @@ export const usePantryStore = defineStore("pantry", {
           found.inShoppingList = false;
         }
 
-        const res = await $fetch<{ success: boolean; data: PantryItem }>(
+        const { $api } = useNuxtApp();
+        const res = await $api<{ success: boolean; data: PantryItem }>(
           this.householdApi(`/shopping-list/${item.id}/check`),
           {
             method: "POST",
@@ -341,7 +347,8 @@ export const usePantryStore = defineStore("pantry", {
           found.lastPurchasedAtPrevious = null;
         }
 
-        await $fetch(this.householdApi(`/pantry/${item.id}`), {
+        const { $api } = useNuxtApp();
+        await $api(this.householdApi(`/pantry/${item.id}`), {
           method: "PUT",
           body: {
             lastPurchasedAt: rollbackDate,
@@ -364,7 +371,8 @@ export const usePantryStore = defineStore("pantry", {
         const found = this.items.find((i) => i.id === item.id);
         if (found) found.inShoppingList = false;
 
-        await $fetch(this.householdApi(`/pantry/${item.id}`), {
+        const { $api } = useNuxtApp();
+        await $api(this.householdApi(`/pantry/${item.id}`), {
           method: "PUT",
           body: { inShoppingList: false },
         });
@@ -388,7 +396,8 @@ export const usePantryStore = defineStore("pantry", {
         }
       }
       try {
-        await $fetch(this.householdApi("/shopping-list/suggestions/mark-suggested"), {
+        const { $api } = useNuxtApp();
+        await $api(this.householdApi("/shopping-list/suggestions/mark-suggested"), {
           method: "POST",
           body: { itemIds },
         });
@@ -403,7 +412,8 @@ export const usePantryStore = defineStore("pantry", {
         if (found) {
           Object.assign(found, updates);
         }
-        await $fetch(this.householdApi(`/pantry/${id}`), {
+        const { $api } = useNuxtApp();
+        await $api(this.householdApi(`/pantry/${id}`), {
           method: "PUT",
           body: updates,
         });
@@ -420,7 +430,8 @@ export const usePantryStore = defineStore("pantry", {
         const item = this.items.find((i) => i.id === id);
         if (item) item.shoppingListQuantity = quantity;
 
-        await $fetch(this.householdApi(`/shopping-list/${id}/quantity`), {
+        const { $api } = useNuxtApp();
+        await $api(this.householdApi(`/shopping-list/${id}/quantity`), {
           method: "PUT",
           body: { quantity },
         });
@@ -432,7 +443,8 @@ export const usePantryStore = defineStore("pantry", {
 
     async addBulkToShoppingList(itemIds: string[]) {
       try {
-        const res = await $fetch<{ success: boolean; data: PantryItem[]; message: string }>(
+        const { $api } = useNuxtApp();
+        const res = await $api<{ success: boolean; data: PantryItem[]; message: string }>(
           this.householdApi("/shopping-list/add-bulk"),
           {
             method: "POST",

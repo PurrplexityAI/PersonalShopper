@@ -2,6 +2,7 @@ import {
   createError,
   defineEventHandler,
   getRouterParam,
+  setHeader,
   type EventHandlerRequest,
   type H3Event,
 } from "h3";
@@ -54,6 +55,9 @@ export function defineApiHandler<T = unknown>(
     const { userId } = await resolveAuth(event);
 
     if (!userId && !options?.allowAnonymous) {
+      if (event.node?.res?.setHeader) {
+        setHeader(event, "WWW-Authenticate", "Bearer");
+      }
       throw createError({
         statusCode: 401,
         statusMessage: "Unauthorized",

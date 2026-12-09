@@ -23,6 +23,8 @@
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
+    "@auth0/auth0-api-js": "^1.7.0",
+    "@auth0/auth0-vue": "^2.15.0",
     "@nuxt/ui": "4.11.2",
     "@pinia/nuxt": "^1.0.2",
     "@prisma/orm-postgres": "^8.0.0-rc.12",

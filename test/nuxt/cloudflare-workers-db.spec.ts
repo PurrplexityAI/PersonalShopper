@@ -18,6 +18,7 @@ vi.mock("~~/server/utils/db", { spy: true });
 describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(authModule, "resolveAuth").mockResolvedValue({ userId: "auth0|test-user" });
   });
 
   it("extracts env and ctx from event.context.cloudflare with context.waitUntil", () => {
@@ -212,7 +213,7 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
     }
   });
 
-  it("defineApiHandler provides stub_24601 auth context and lazy db to handlers", async () => {
+  it("defineApiHandler provides authenticated auth context and lazy db to handlers", async () => {
     const waitUntilPromises: Promise<unknown>[] = [];
     const mockEvent = {
       context: {
@@ -225,7 +226,7 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
     } as unknown as H3Event;
 
     const handler = defineApiHandler(async (_event, { userId, db }) => {
-      expect(userId).toBe("stub_24601");
+      expect(userId).toBe("auth0|test-user");
       expect(db.client).toBeDefined();
       return { ok: true };
     });
@@ -364,7 +365,7 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
 
     const mockEvent = { context: { params: { householdId } } } as unknown as H3Event;
     const handler = defineHouseholdApiHandler(async (_event, ctx) => {
-      expect(ctx.userId).toBe("stub_24601");
+      expect(ctx.userId).toBe("auth0|test-user");
       expect(ctx.householdId).toBe(householdId);
       expect(ctx.db.client).toBeDefined();
       expect(ctx.db.pantryRepository).toBeDefined();

@@ -8,7 +8,8 @@ async function resolveAndRedirect() {
   isLoading.value = true;
   errorMessage.value = null;
   try {
-    const res = await $fetch<{ success: boolean; data: { householdId: string } }>("/api/household");
+    const { $api } = useNuxtApp();
+    const res = await $api<{ success: boolean; data: { householdId: string } }>("/api/household");
     const householdId = res?.data?.householdId;
     if (!householdId) {
       throw new Error("No household returned from server");

@@ -11,6 +11,7 @@ vi.mock("~~/server/utils/db", { spy: true });
 describe("GET /api/household", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(authModule, "resolveAuth").mockResolvedValue({ userId: "stub_24601" });
   });
 
   it("returns existing householdId when user has exactly 1 membership", async () => {

@@ -94,6 +94,13 @@ Configure your PostgreSQL connection strings in `.env`:
 - `NUXT_DATABASE_URL`: Connection pooler URL (e.g. Supabase transaction pooler on port 6543) used by runtime API endpoints.
 - `NUXT_DIRECT_URL`: Direct PostgreSQL connection (port 5432) used by Prisma 8 CLI for contracts and migrations.
 
+#### Auth0 Setup
+
+Create an Auth0 **API** (`RS256`, offline access enabled) and an **SPA Application** (`authorization_code` + rotating `refresh_token`, callback URL `<origin>/auth/callback`, allowed logout/web origin `<origin>`), then set:
+- `NUXT_PUBLIC_AUTH0_DOMAIN`
+- `NUXT_PUBLIC_AUTH0_CLIENT_ID`
+- `NUXT_PUBLIC_AUTH0_AUDIENCE`
+
 ### Database Setup & Migrations
 
 Once your `.env` connection strings are configured, apply the committed Prisma 8 migrations to provision your database tables:
