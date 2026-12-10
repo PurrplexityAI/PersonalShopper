@@ -1,0 +1,88 @@
+[
+  {
+    "id": "rlsPolicy.public.household_members.household_member_self_insert_f35208b9",
+    "label": "Create RLS policy \"household_member_self_insert_f35208b9\" on \"household_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "household_member_self_insert_f35208b9",
+        "table": "household_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"household_member_self_insert_f35208b9\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "household_member_self_insert_f35208b9"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"household_member_self_insert_f35208b9\"",
+        "sql": "CREATE POLICY \"household_member_self_insert_f35208b9\" ON \"public\".\"household_members\" AS PERMISSIVE FOR INSERT TO PUBLIC WITH CHECK (\"userId\" = NULLIF(current_setting('app.user_id', true), '') AND \"createdBy\" = current_setting('app.user_id', true) AND \"updatedBy\" = current_setting('app.user_id', true) AND EXISTS (SELECT 1 FROM public.households h WHERE h.id = household_members.\"householdId\" AND h.\"createdBy\" = current_setting('app.user_id', true)))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"household_member_self_insert_f35208b9\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "household_member_self_insert_f35208b9"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.household_members.household_member_self_insert_96565cc7.drop",
+    "label": "Drop RLS policy \"household_member_self_insert_96565cc7\" on \"household_members\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "household_member_self_insert_96565cc7",
+        "table": "household_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"household_member_self_insert_96565cc7\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "household_member_self_insert_96565cc7"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop RLS policy \"household_member_self_insert_96565cc7\"",
+        "sql": "DROP POLICY \"household_member_self_insert_96565cc7\" ON \"public\".\"household_members\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"household_member_self_insert_96565cc7\" is absent",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "household_member_self_insert_96565cc7"
+        ]
+      }
+    ]
+  }
+]

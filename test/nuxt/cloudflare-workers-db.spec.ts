@@ -171,6 +171,38 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
     }
   });
 
+  it("createRequestDb sets app.user_id once when the connection opens", async () => {
+    const mockEvent = { context: {} } as unknown as H3Event;
+    const connectSpy = vi.spyOn(Client.prototype, "connect").mockResolvedValue(undefined);
+    const querySpy = vi
+      .spyOn(Client.prototype, "query")
+      .mockResolvedValue({ rows: [] } as never);
+    const endSpy = vi.spyOn(Client.prototype, "end").mockResolvedValue(undefined);
+
+    try {
+      const req = dbModule.createRequestDb(mockEvent, {
+        userId: "auth0|user-123",
+      });
+      expect(querySpy).not.toHaveBeenCalled();
+
+      const conn = await req.db.client.runtime().connection();
+      await conn.release?.();
+
+      expect(connectSpy).toHaveBeenCalledTimes(1);
+      expect(querySpy).toHaveBeenCalledTimes(1);
+      expect(querySpy).toHaveBeenCalledWith(
+        "SELECT set_config('app.user_id', $1, false)",
+        ["auth0|user-123"]
+      );
+
+      req.dispose();
+    } finally {
+      connectSpy.mockRestore();
+      querySpy.mockRestore();
+      endSpy.mockRestore();
+    }
+  });
+
   it("createLazyPrismaClient connects once via interceptor, runs onConnect once, and cleans up via ctx.waitUntil", async () => {
     const waitUntilPromises: Promise<unknown>[] = [];
     const mockWaitUntil = vi.fn((p: Promise<unknown>) => {
@@ -279,6 +311,9 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
     } as unknown as H3Event;
 
     const connectSpy = vi.spyOn(Client.prototype, "connect").mockResolvedValue(undefined);
+    const querySpy = vi
+      .spyOn(Client.prototype, "query")
+      .mockResolvedValue({ rows: [] } as never);
     const endSpy = vi.spyOn(Client.prototype, "end").mockResolvedValue(undefined);
 
     try {
@@ -290,11 +325,13 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
 
       await expect(handler(mockEvent)).rejects.toThrow("Handler exploded");
       expect(connectSpy).toHaveBeenCalledTimes(1);
+      expect(querySpy).toHaveBeenCalledTimes(1);
       expect(mockWaitUntil).toHaveBeenCalledTimes(1);
       await Promise.all(waitUntilPromises);
       expect(endSpy).toHaveBeenCalledTimes(1);
     } finally {
       connectSpy.mockRestore();
+      querySpy.mockRestore();
       endSpy.mockRestore();
     }
   });
@@ -345,7 +382,7 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
   it("defineHouseholdApiHandler provides householdId and pantryRepository when household exists", async () => {
     const householdId = "00000000-0000-4000-8000-000000000001";
     const dispose = vi.fn();
-    vi.spyOn(dbModule, "createRequestDb").mockReturnValueOnce({
+    const createRequestDbSpy = vi.spyOn(dbModule, "createRequestDb").mockReturnValueOnce({
       db: {
         client: {
           orm: {
@@ -373,6 +410,9 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
     });
 
     await expect(handler(mockEvent)).resolves.toEqual({ ok: true });
+    expect(createRequestDbSpy).toHaveBeenCalledWith(mockEvent, {
+      userId: "auth0|test-user",
+    });
     expect(dispose).toHaveBeenCalledTimes(1);
   });
 });

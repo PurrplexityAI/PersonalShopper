@@ -434,8 +434,110 @@
   },
   "storage": {
     "namespaces": {
+      "__unbound__": {
+        "entries": {
+          "role": {
+            "web_app": {
+              "control": "external",
+              "kind": "role",
+              "name": "web_app",
+              "namespaceId": "__unbound__"
+            }
+          },
+          "table": {}
+        },
+        "id": "__unbound__",
+        "kind": "postgres-unbound-schema"
+      },
       "public": {
         "entries": {
+          "policy": {
+            "household_authenticated_insert": {
+              "kind": "policy",
+              "name": "household_authenticated_insert_74f62896",
+              "namespaceId": "public",
+              "operation": "insert",
+              "permissive": true,
+              "prefix": "household_authenticated_insert",
+              "roles": [],
+              "tableName": "households",
+              "withCheck": "NULLIF(current_setting('app.user_id', true), '') IS NOT NULL AND \"createdBy\" = current_setting('app.user_id', true) AND \"updatedBy\" = current_setting('app.user_id', true)"
+            },
+            "household_member_own_select": {
+              "kind": "policy",
+              "name": "household_member_own_select_c2e6f4bf",
+              "namespaceId": "public",
+              "operation": "select",
+              "permissive": true,
+              "prefix": "household_member_own_select",
+              "roles": [],
+              "tableName": "household_members",
+              "using": "\"userId\" = NULLIF(current_setting('app.user_id', true), '')"
+            },
+            "household_member_select": {
+              "kind": "policy",
+              "name": "household_member_select_b3a5f0e4",
+              "namespaceId": "public",
+              "operation": "select",
+              "permissive": true,
+              "prefix": "household_member_select",
+              "roles": [],
+              "tableName": "households",
+              "using": "EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = households.id AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), '')) OR (\"createdBy\" = NULLIF(current_setting('app.user_id', true), '') AND NOT EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = households.id))"
+            },
+            "household_member_self_insert": {
+              "kind": "policy",
+              "name": "household_member_self_insert_f35208b9",
+              "namespaceId": "public",
+              "operation": "insert",
+              "permissive": true,
+              "prefix": "household_member_self_insert",
+              "roles": [],
+              "tableName": "household_members",
+              "withCheck": "\"userId\" = NULLIF(current_setting('app.user_id', true), '') AND \"createdBy\" = current_setting('app.user_id', true) AND \"updatedBy\" = current_setting('app.user_id', true) AND EXISTS (SELECT 1 FROM public.households h WHERE h.id = household_members.\"householdId\" AND h.\"createdBy\" = current_setting('app.user_id', true))"
+            },
+            "household_member_update": {
+              "kind": "policy",
+              "name": "household_member_update_bcf5d5ba",
+              "namespaceId": "public",
+              "operation": "update",
+              "permissive": true,
+              "prefix": "household_member_update",
+              "roles": [],
+              "tableName": "households",
+              "using": "EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = households.id AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))",
+              "withCheck": "EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = households.id AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))"
+            },
+            "pantry_item_household_member_all": {
+              "kind": "policy",
+              "name": "pantry_item_household_member_all_32351117",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "pantry_item_household_member_all",
+              "roles": [],
+              "tableName": "pantry_items",
+              "using": "EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = pantry_items.\"householdId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))",
+              "withCheck": "EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = pantry_items.\"householdId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))"
+            }
+          },
+          "rls": {
+            "household_members": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "household_members"
+            },
+            "households": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "households"
+            },
+            "pantry_items": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "pantry_items"
+            }
+          },
           "table": {
             "household_members": {
               "columns": {
@@ -789,7 +891,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "bb0b05602491420ce733af658bca2121234f2b0dcaa3a2ce14055846f011967c"
+    "storageHash": "8149f69b1fc865461c49bbbd1cc871ad7d6a18f73ff7fa94b6b64f90764dfc58"
   },
   "execution": {
     "executionHash": "3090b38b2dbba2ab62226cc86c84e04b9b43e56658bee69cda9572aea0781e4b",

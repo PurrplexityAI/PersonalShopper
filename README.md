@@ -95,7 +95,7 @@ copy .env.example .env.test
 
 Configure your PostgreSQL connection strings:
 
-- `NUXT_DATABASE_URL`: Connection pooler URL (e.g. Supabase transaction pooler on port 6543) used by runtime API endpoints.
+- `NUXT_DATABASE_URL`: Session-capable PostgreSQL connection string for the application. See 'Database Security' below before configuring.
 - `NUXT_DIRECT_URL`: Direct PostgreSQL connection (port 5432) used by Prisma 8 CLI for contracts and migrations.
 
 #### Auth0 Setup
@@ -118,6 +118,17 @@ To verify that your database schema and contract marker are in sync:
 ```shell
 npx prisma db verify
 ```
+
+#### Database Security
+
+Once the database has been deployed, create the application database user.
+
+```sql
+CREATE USER app WITH PASSWORD '<strong-password>';
+GRANT web_app TO app;
+```
+
+Use that login in `NUXT_DATABASE_URL` on a session-capable pooler (port `5432`).
 
 #### Modifying the Schema (Development)
 

@@ -1,0 +1,88 @@
+[
+  {
+    "id": "rlsPolicy.public.pantry_items.pantry_item_household_member_all_32351117",
+    "label": "Create RLS policy \"pantry_item_household_member_all_32351117\" on \"pantry_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "pantry_item_household_member_all_32351117",
+        "table": "pantry_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"pantry_item_household_member_all_32351117\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "pantry_item_household_member_all_32351117"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"pantry_item_household_member_all_32351117\"",
+        "sql": "CREATE POLICY \"pantry_item_household_member_all_32351117\" ON \"public\".\"pantry_items\" AS PERMISSIVE FOR ALL TO PUBLIC USING (EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = pantry_items.\"householdId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))) WITH CHECK (EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = pantry_items.\"householdId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), '')))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"pantry_item_household_member_all_32351117\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "pantry_item_household_member_all_32351117"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.pantry_items.pantry_item_household_member_all_6e4a8ddc.drop",
+    "label": "Drop RLS policy \"pantry_item_household_member_all_6e4a8ddc\" on \"pantry_items\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "pantry_item_household_member_all_6e4a8ddc",
+        "table": "pantry_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"pantry_item_household_member_all_6e4a8ddc\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "pantry_item_household_member_all_6e4a8ddc"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop RLS policy \"pantry_item_household_member_all_6e4a8ddc\"",
+        "sql": "DROP POLICY \"pantry_item_household_member_all_6e4a8ddc\" ON \"public\".\"pantry_items\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"pantry_item_household_member_all_6e4a8ddc\" is absent",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "pantry_item_household_member_all_6e4a8ddc"
+        ]
+      }
+    ]
+  }
+]

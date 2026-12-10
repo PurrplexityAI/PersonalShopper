@@ -1,5 +1,9 @@
 // use prisma-8
 
+namespace unbound {
+  role web_app {}
+}
+
 model Household {
   id        String            @id @default(uuid())
   name      String            @default("My Household")
@@ -9,6 +13,23 @@ model Household {
   updatedBy String
 
   @@map("households")
+  @@rls
+}
+
+policy_select household_member_select {
+  target = Household
+  using  = "EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = households.id AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), '')) OR (\"createdBy\" = NULLIF(current_setting('app.user_id', true), '') AND NOT EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = households.id))"
+}
+
+policy_insert household_authenticated_insert {
+  target    = Household
+  withCheck = "NULLIF(current_setting('app.user_id', true), '') IS NOT NULL AND \"createdBy\" = current_setting('app.user_id', true) AND \"updatedBy\" = current_setting('app.user_id', true)"
+}
+
+policy_update household_member_update {
+  target    = Household
+  using     = "EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = households.id AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))"
+  withCheck = "EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = households.id AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))"
 }
 
 model HouseholdMember {
@@ -25,6 +46,17 @@ model HouseholdMember {
   @@unique([householdId, userId])
   @@index([userId])
   @@map("household_members")
+  @@rls
+}
+
+policy_select household_member_own_select {
+  target = HouseholdMember
+  using  = "\"userId\" = NULLIF(current_setting('app.user_id', true), '')"
+}
+
+policy_insert household_member_self_insert {
+  target    = HouseholdMember
+  withCheck = "\"userId\" = NULLIF(current_setting('app.user_id', true), '') AND \"createdBy\" = current_setting('app.user_id', true) AND \"updatedBy\" = current_setting('app.user_id', true) AND EXISTS (SELECT 1 FROM public.households h WHERE h.id = household_members.\"householdId\" AND h.\"createdBy\" = current_setting('app.user_id', true))"
 }
 
 model PantryItem {
@@ -55,4 +87,11 @@ model PantryItem {
   @@unique([householdId, name])
   @@index([householdId])
   @@map("pantry_items")
+  @@rls
+}
+
+policy_all pantry_item_household_member_all {
+  target    = PantryItem
+  using     = "EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = pantry_items.\"householdId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))"
+  withCheck = "EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = pantry_items.\"householdId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))"
 }
