@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'8149f69b1fc865461c49bbbd1cc871ad7d6a18f73ff7fa94b6b64f90764dfc58'>;
+  StorageHashBase<'9c4a222e0327fb12767600faa5b8649477430c4df9d0bffce4ef429ac9da3ee1'>;
 export type ExecutionHash =
   ExecutionHashBase<'3090b38b2dbba2ab62226cc86c84e04b9b43e56658bee69cda9572aea0781e4b'>;
 export type ProfileHash =
@@ -253,7 +253,7 @@ export type FieldOutputTypes = {
     readonly Household: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly createdBy: CodecTypes['pg/text@1']['output'];
-      readonly id: CodecTypes['pg/text@1']['output'];
+      readonly id: CodecTypes['pg/uuid@1']['output'];
       readonly name: CodecTypes['pg/text@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly updatedBy: CodecTypes['pg/text@1']['output'];
@@ -261,8 +261,8 @@ export type FieldOutputTypes = {
     readonly HouseholdMember: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly createdBy: CodecTypes['pg/text@1']['output'];
-      readonly householdId: CodecTypes['pg/text@1']['output'];
-      readonly id: CodecTypes['pg/text@1']['output'];
+      readonly householdId: CodecTypes['pg/uuid@1']['output'];
+      readonly id: CodecTypes['pg/uuid@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly updatedBy: CodecTypes['pg/text@1']['output'];
       readonly userId: CodecTypes['pg/text@1']['output'];
@@ -274,8 +274,8 @@ export type FieldOutputTypes = {
       readonly createdBy: CodecTypes['pg/text@1']['output'];
       readonly frequencyDays: CodecTypes['pg/float8@1']['output'];
       readonly frequencyLabel: CodecTypes['pg/text@1']['output'];
-      readonly householdId: CodecTypes['pg/text@1']['output'];
-      readonly id: CodecTypes['pg/text@1']['output'];
+      readonly householdId: CodecTypes['pg/uuid@1']['output'];
+      readonly id: CodecTypes['pg/uuid@1']['output'];
       readonly inShoppingList: CodecTypes['pg/bool@1']['output'];
       readonly inStock: CodecTypes['pg/bool@1']['output'];
       readonly lastPurchasedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
@@ -297,7 +297,7 @@ export type FieldInputTypes = {
     readonly Household: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly createdBy: CodecTypes['pg/text@1']['input'];
-      readonly id: CodecTypes['pg/text@1']['input'];
+      readonly id: CodecTypes['pg/uuid@1']['input'];
       readonly name: CodecTypes['pg/text@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly updatedBy: CodecTypes['pg/text@1']['input'];
@@ -305,8 +305,8 @@ export type FieldInputTypes = {
     readonly HouseholdMember: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly createdBy: CodecTypes['pg/text@1']['input'];
-      readonly householdId: CodecTypes['pg/text@1']['input'];
-      readonly id: CodecTypes['pg/text@1']['input'];
+      readonly householdId: CodecTypes['pg/uuid@1']['input'];
+      readonly id: CodecTypes['pg/uuid@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly updatedBy: CodecTypes['pg/text@1']['input'];
       readonly userId: CodecTypes['pg/text@1']['input'];
@@ -318,8 +318,8 @@ export type FieldInputTypes = {
       readonly createdBy: CodecTypes['pg/text@1']['input'];
       readonly frequencyDays: CodecTypes['pg/float8@1']['input'];
       readonly frequencyLabel: CodecTypes['pg/text@1']['input'];
-      readonly householdId: CodecTypes['pg/text@1']['input'];
-      readonly id: CodecTypes['pg/text@1']['input'];
+      readonly householdId: CodecTypes['pg/uuid@1']['input'];
+      readonly id: CodecTypes['pg/uuid@1']['input'];
       readonly inShoppingList: CodecTypes['pg/bool@1']['input'];
       readonly inStock: CodecTypes['pg/bool@1']['input'];
       readonly lastPurchasedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
@@ -342,8 +342,8 @@ export type StorageColumnTypes = {
     readonly household_members: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly createdBy: CodecTypes['pg/text@1']['output'];
-      readonly householdId: CodecTypes['pg/text@1']['output'];
-      readonly id: CodecTypes['pg/text@1']['output'];
+      readonly householdId: CodecTypes['pg/uuid@1']['output'];
+      readonly id: CodecTypes['pg/uuid@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly updatedBy: CodecTypes['pg/text@1']['output'];
       readonly userId: CodecTypes['pg/text@1']['output'];
@@ -351,7 +351,7 @@ export type StorageColumnTypes = {
     readonly households: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly createdBy: CodecTypes['pg/text@1']['output'];
-      readonly id: CodecTypes['pg/text@1']['output'];
+      readonly id: CodecTypes['pg/uuid@1']['output'];
       readonly name: CodecTypes['pg/text@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly updatedBy: CodecTypes['pg/text@1']['output'];
@@ -363,8 +363,8 @@ export type StorageColumnTypes = {
       readonly createdBy: CodecTypes['pg/text@1']['output'];
       readonly frequencyDays: CodecTypes['pg/float8@1']['output'];
       readonly frequencyLabel: CodecTypes['pg/text@1']['output'];
-      readonly householdId: CodecTypes['pg/text@1']['output'];
-      readonly id: CodecTypes['pg/text@1']['output'];
+      readonly householdId: CodecTypes['pg/uuid@1']['output'];
+      readonly id: CodecTypes['pg/uuid@1']['output'];
       readonly inShoppingList: CodecTypes['pg/bool@1']['output'];
       readonly inStock: CodecTypes['pg/bool@1']['output'];
       readonly lastPurchasedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
@@ -387,8 +387,8 @@ export type StorageColumnInputTypes = {
     readonly household_members: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly createdBy: CodecTypes['pg/text@1']['input'];
-      readonly householdId: CodecTypes['pg/text@1']['input'];
-      readonly id: CodecTypes['pg/text@1']['input'];
+      readonly householdId: CodecTypes['pg/uuid@1']['input'];
+      readonly id: CodecTypes['pg/uuid@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly updatedBy: CodecTypes['pg/text@1']['input'];
       readonly userId: CodecTypes['pg/text@1']['input'];
@@ -396,7 +396,7 @@ export type StorageColumnInputTypes = {
     readonly households: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly createdBy: CodecTypes['pg/text@1']['input'];
-      readonly id: CodecTypes['pg/text@1']['input'];
+      readonly id: CodecTypes['pg/uuid@1']['input'];
       readonly name: CodecTypes['pg/text@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly updatedBy: CodecTypes['pg/text@1']['input'];
@@ -408,8 +408,8 @@ export type StorageColumnInputTypes = {
       readonly createdBy: CodecTypes['pg/text@1']['input'];
       readonly frequencyDays: CodecTypes['pg/float8@1']['input'];
       readonly frequencyLabel: CodecTypes['pg/text@1']['input'];
-      readonly householdId: CodecTypes['pg/text@1']['input'];
-      readonly id: CodecTypes['pg/text@1']['input'];
+      readonly householdId: CodecTypes['pg/uuid@1']['input'];
+      readonly id: CodecTypes['pg/uuid@1']['input'];
       readonly inShoppingList: CodecTypes['pg/bool@1']['input'];
       readonly inStock: CodecTypes['pg/bool@1']['input'];
       readonly lastPurchasedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
@@ -431,7 +431,7 @@ export namespace Models {
   export type public_Household = {
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
     createdBy: CodecTypes['pg/text@1']['output'];
-    id: CodecTypes['pg/text@1']['output'];
+    id: CodecTypes['pg/uuid@1']['output'];
     name: CodecTypes['pg/text@1']['output'];
     updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
     updatedBy: CodecTypes['pg/text@1']['output'];
@@ -440,8 +440,8 @@ export namespace Models {
   export type public_HouseholdMember = {
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
     createdBy: CodecTypes['pg/text@1']['output'];
-    householdId: CodecTypes['pg/text@1']['output'];
-    id: CodecTypes['pg/text@1']['output'];
+    householdId: CodecTypes['pg/uuid@1']['output'];
+    id: CodecTypes['pg/uuid@1']['output'];
     updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
     updatedBy: CodecTypes['pg/text@1']['output'];
     userId: CodecTypes['pg/text@1']['output'];
@@ -455,8 +455,8 @@ export namespace Models {
     createdBy: CodecTypes['pg/text@1']['output'];
     frequencyDays: CodecTypes['pg/float8@1']['output'];
     frequencyLabel: CodecTypes['pg/text@1']['output'];
-    householdId: CodecTypes['pg/text@1']['output'];
-    id: CodecTypes['pg/text@1']['output'];
+    householdId: CodecTypes['pg/uuid@1']['output'];
+    id: CodecTypes['pg/uuid@1']['output'];
     inShoppingList: CodecTypes['pg/bool@1']['output'];
     inStock: CodecTypes['pg/bool@1']['output'];
     lastPurchasedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
@@ -520,13 +520,13 @@ type ContractBase = Omit<
                   readonly nullable: false;
                 };
                 readonly householdId: {
-                  readonly nativeType: 'text';
-                  readonly codecId: 'pg/text@1';
+                  readonly nativeType: 'uuid';
+                  readonly codecId: 'pg/uuid@1';
                   readonly nullable: false;
                 };
                 readonly id: {
-                  readonly nativeType: 'text';
-                  readonly codecId: 'pg/text@1';
+                  readonly nativeType: 'uuid';
+                  readonly codecId: 'pg/uuid@1';
                   readonly nullable: false;
                 };
                 readonly updatedAt: {
@@ -591,8 +591,8 @@ type ContractBase = Omit<
                   readonly nullable: false;
                 };
                 readonly id: {
-                  readonly nativeType: 'text';
-                  readonly codecId: 'pg/text@1';
+                  readonly nativeType: 'uuid';
+                  readonly codecId: 'pg/uuid@1';
                   readonly nullable: false;
                 };
                 readonly name: {
@@ -671,13 +671,13 @@ type ContractBase = Omit<
                   };
                 };
                 readonly householdId: {
-                  readonly nativeType: 'text';
-                  readonly codecId: 'pg/text@1';
+                  readonly nativeType: 'uuid';
+                  readonly codecId: 'pg/uuid@1';
                   readonly nullable: false;
                 };
                 readonly id: {
-                  readonly nativeType: 'text';
-                  readonly codecId: 'pg/text@1';
+                  readonly nativeType: 'uuid';
+                  readonly codecId: 'pg/uuid@1';
                   readonly nullable: false;
                 };
                 readonly inShoppingList: {
@@ -835,7 +835,7 @@ type ContractBase = Omit<
               };
               readonly id: {
                 readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
               readonly name: {
                 readonly nullable: false;
@@ -882,11 +882,11 @@ type ContractBase = Omit<
               };
               readonly householdId: {
                 readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
               readonly id: {
                 readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
               readonly updatedAt: {
                 readonly nullable: false;
@@ -963,11 +963,11 @@ type ContractBase = Omit<
               };
               readonly householdId: {
                 readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
               readonly id: {
                 readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
               readonly inShoppingList: {
                 readonly nullable: false;

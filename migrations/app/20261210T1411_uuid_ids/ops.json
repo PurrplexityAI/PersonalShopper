@@ -1,0 +1,744 @@
+[
+  {
+    "id": "rlsPolicy.public.pantry_items.pantry_item_household_member_all_32351117.drop",
+    "label": "Drop RLS policy \"pantry_item_household_member_all_32351117\" on \"pantry_items\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "pantry_item_household_member_all_32351117",
+        "table": "pantry_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"pantry_item_household_member_all_32351117\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "pantry_item_household_member_all_32351117"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop RLS policy \"pantry_item_household_member_all_32351117\"",
+        "sql": "DROP POLICY \"pantry_item_household_member_all_32351117\" ON \"public\".\"pantry_items\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"pantry_item_household_member_all_32351117\" is absent",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "pantry_item_household_member_all_32351117"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.household_members.household_member_self_insert_f35208b9.drop",
+    "label": "Drop RLS policy \"household_member_self_insert_f35208b9\" on \"household_members\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "household_member_self_insert_f35208b9",
+        "table": "household_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"household_member_self_insert_f35208b9\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "household_member_self_insert_f35208b9"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop RLS policy \"household_member_self_insert_f35208b9\"",
+        "sql": "DROP POLICY \"household_member_self_insert_f35208b9\" ON \"public\".\"household_members\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"household_member_self_insert_f35208b9\" is absent",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "household_member_self_insert_f35208b9"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.households.household_member_select_b3a5f0e4.drop",
+    "label": "Drop RLS policy \"household_member_select_b3a5f0e4\" on \"households\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "household_member_select_b3a5f0e4",
+        "table": "households"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"household_member_select_b3a5f0e4\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "households",
+          "household_member_select_b3a5f0e4"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop RLS policy \"household_member_select_b3a5f0e4\"",
+        "sql": "DROP POLICY \"household_member_select_b3a5f0e4\" ON \"public\".\"households\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"household_member_select_b3a5f0e4\" is absent",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "households",
+          "household_member_select_b3a5f0e4"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.households.household_member_update_bcf5d5ba.drop",
+    "label": "Drop RLS policy \"household_member_update_bcf5d5ba\" on \"households\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "household_member_update_bcf5d5ba",
+        "table": "households"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"household_member_update_bcf5d5ba\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "households",
+          "household_member_update_bcf5d5ba"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop RLS policy \"household_member_update_bcf5d5ba\"",
+        "sql": "DROP POLICY \"household_member_update_bcf5d5ba\" ON \"public\".\"households\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"household_member_update_bcf5d5ba\" is absent",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "households",
+          "household_member_update_bcf5d5ba"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.household_members.household_members_householdId_fkey",
+    "label": "Drop constraint \"household_members_householdId_fkey\" on \"household_members\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "household_members_householdId_fkey",
+        "table": "household_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"household_members_householdId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "household_members_householdId_fkey",
+          "public",
+          "\"public\".\"household_members\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"household_members_householdId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"household_members\" DROP CONSTRAINT \"household_members_householdId_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"household_members_householdId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "household_members_householdId_fkey",
+          "public",
+          "\"public\".\"household_members\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.pantry_items.pantry_items_householdId_fkey",
+    "label": "Drop constraint \"pantry_items_householdId_fkey\" on \"pantry_items\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "pantry_items_householdId_fkey",
+        "table": "pantry_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"pantry_items_householdId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "pantry_items_householdId_fkey",
+          "public",
+          "\"public\".\"pantry_items\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"pantry_items_householdId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"pantry_items\" DROP CONSTRAINT \"pantry_items_householdId_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"pantry_items_householdId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "pantry_items_householdId_fkey",
+          "public",
+          "\"public\".\"pantry_items\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alterType.household_members.householdId",
+    "label": "Alter type of \"household_members\".\"householdId\" to uuid",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "householdId",
+        "table": "household_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"householdId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "householdId"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "alter type of \"householdId\"",
+        "sql": "ALTER TABLE \"public\".\"household_members\" ALTER COLUMN \"householdId\" TYPE uuid USING \"householdId\"::uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"householdId\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "householdId",
+          "uuid"
+        ]
+      }
+    ],
+    "meta": {
+      "warning": "TABLE_REWRITE"
+    }
+  },
+  {
+    "id": "alterType.household_members.id",
+    "label": "Alter type of \"household_members\".\"id\" to uuid",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id",
+        "table": "household_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "alter type of \"id\"",
+        "sql": "ALTER TABLE \"public\".\"household_members\" ALTER COLUMN \"id\" TYPE uuid USING \"id\"::uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "id",
+          "uuid"
+        ]
+      }
+    ],
+    "meta": {
+      "warning": "TABLE_REWRITE"
+    }
+  },
+  {
+    "id": "alterType.households.id",
+    "label": "Alter type of \"households\".\"id\" to uuid",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id",
+        "table": "households"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "households",
+          "id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "alter type of \"id\"",
+        "sql": "ALTER TABLE \"public\".\"households\" ALTER COLUMN \"id\" TYPE uuid USING \"id\"::uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "households",
+          "id",
+          "uuid"
+        ]
+      }
+    ],
+    "meta": {
+      "warning": "TABLE_REWRITE"
+    }
+  },
+  {
+    "id": "alterType.pantry_items.householdId",
+    "label": "Alter type of \"pantry_items\".\"householdId\" to uuid",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "householdId",
+        "table": "pantry_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"householdId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "householdId"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "alter type of \"householdId\"",
+        "sql": "ALTER TABLE \"public\".\"pantry_items\" ALTER COLUMN \"householdId\" TYPE uuid USING \"householdId\"::uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"householdId\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "householdId",
+          "uuid"
+        ]
+      }
+    ],
+    "meta": {
+      "warning": "TABLE_REWRITE"
+    }
+  },
+  {
+    "id": "alterType.pantry_items.id",
+    "label": "Alter type of \"pantry_items\".\"id\" to uuid",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id",
+        "table": "pantry_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "alter type of \"id\"",
+        "sql": "ALTER TABLE \"public\".\"pantry_items\" ALTER COLUMN \"id\" TYPE uuid USING \"id\"::uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "id",
+          "uuid"
+        ]
+      }
+    ],
+    "meta": {
+      "warning": "TABLE_REWRITE"
+    }
+  },
+  {
+    "id": "foreignKey.household_members.household_members_householdId_fkey",
+    "label": "Add foreign key \"household_members_householdId_fkey\" on \"household_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "household_members_householdId_fkey",
+        "table": "household_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"household_members_householdId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "household_members_householdId_fkey",
+          "public",
+          "\"public\".\"household_members\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"household_members_householdId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"household_members\"\nADD CONSTRAINT \"household_members_householdId_fkey\"\nFOREIGN KEY (\"householdId\")\nREFERENCES \"public\".\"households\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"household_members_householdId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "household_members_householdId_fkey",
+          "public",
+          "\"public\".\"household_members\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.pantry_items.pantry_items_householdId_fkey",
+    "label": "Add foreign key \"pantry_items_householdId_fkey\" on \"pantry_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "pantry_items_householdId_fkey",
+        "table": "pantry_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"pantry_items_householdId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "pantry_items_householdId_fkey",
+          "public",
+          "\"public\".\"pantry_items\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"pantry_items_householdId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"pantry_items\"\nADD CONSTRAINT \"pantry_items_householdId_fkey\"\nFOREIGN KEY (\"householdId\")\nREFERENCES \"public\".\"households\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"pantry_items_householdId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "pantry_items_householdId_fkey",
+          "public",
+          "\"public\".\"pantry_items\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.households.household_member_select_b3a5f0e4",
+    "label": "Create RLS policy \"household_member_select_b3a5f0e4\" on \"households\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "household_member_select_b3a5f0e4",
+        "table": "households"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"household_member_select_b3a5f0e4\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "households",
+          "household_member_select_b3a5f0e4"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"household_member_select_b3a5f0e4\"",
+        "sql": "CREATE POLICY \"household_member_select_b3a5f0e4\" ON \"public\".\"households\" AS PERMISSIVE FOR SELECT TO PUBLIC USING (EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = households.id AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), '')) OR (\"createdBy\" = NULLIF(current_setting('app.user_id', true), '') AND NOT EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = households.id)))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"household_member_select_b3a5f0e4\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "households",
+          "household_member_select_b3a5f0e4"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.households.household_member_update_bcf5d5ba",
+    "label": "Create RLS policy \"household_member_update_bcf5d5ba\" on \"households\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "household_member_update_bcf5d5ba",
+        "table": "households"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"household_member_update_bcf5d5ba\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "households",
+          "household_member_update_bcf5d5ba"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"household_member_update_bcf5d5ba\"",
+        "sql": "CREATE POLICY \"household_member_update_bcf5d5ba\" ON \"public\".\"households\" AS PERMISSIVE FOR UPDATE TO PUBLIC USING (EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = households.id AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))) WITH CHECK (EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = households.id AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), '')))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"household_member_update_bcf5d5ba\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "households",
+          "household_member_update_bcf5d5ba"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.household_members.household_member_self_insert_f35208b9",
+    "label": "Create RLS policy \"household_member_self_insert_f35208b9\" on \"household_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "household_member_self_insert_f35208b9",
+        "table": "household_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"household_member_self_insert_f35208b9\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "household_member_self_insert_f35208b9"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"household_member_self_insert_f35208b9\"",
+        "sql": "CREATE POLICY \"household_member_self_insert_f35208b9\" ON \"public\".\"household_members\" AS PERMISSIVE FOR INSERT TO PUBLIC WITH CHECK (\"userId\" = NULLIF(current_setting('app.user_id', true), '') AND \"createdBy\" = current_setting('app.user_id', true) AND \"updatedBy\" = current_setting('app.user_id', true) AND EXISTS (SELECT 1 FROM public.households h WHERE h.id = household_members.\"householdId\" AND h.\"createdBy\" = current_setting('app.user_id', true)))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"household_member_self_insert_f35208b9\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "household_member_self_insert_f35208b9"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.pantry_items.pantry_item_household_member_all_32351117",
+    "label": "Create RLS policy \"pantry_item_household_member_all_32351117\" on \"pantry_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "pantry_item_household_member_all_32351117",
+        "table": "pantry_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"pantry_item_household_member_all_32351117\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "pantry_item_household_member_all_32351117"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"pantry_item_household_member_all_32351117\"",
+        "sql": "CREATE POLICY \"pantry_item_household_member_all_32351117\" ON \"public\".\"pantry_items\" AS PERMISSIVE FOR ALL TO PUBLIC USING (EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = pantry_items.\"householdId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))) WITH CHECK (EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = pantry_items.\"householdId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), '')))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"pantry_item_household_member_all_32351117\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "pantry_item_household_member_all_32351117"
+        ]
+      }
+    ]
+  }
+]

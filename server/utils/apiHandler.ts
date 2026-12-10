@@ -10,8 +10,7 @@ import { resolveAuth } from "./auth";
 import { createRequestDb, type AppDb, type RequestDbContext } from "./db";
 import { PrismaPantryRepository } from "./prismaRepository";
 import type { PantryRepository } from "./repository";
-
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { isUuid } from "./uuid";
 
 export interface ApiHandlerOptions {
   /** Allow unauthenticated requests (default: false -> 401 Unauthorized). */
@@ -106,7 +105,7 @@ export function defineHouseholdApiHandler<T = unknown>(
     const userId = await resolveAuthorizedUser(event, options);
 
     const householdId = getRouterParam(event, "householdId");
-    if (!householdId || !UUID_REGEX.test(householdId)) {
+    if (!householdId || !isUuid(householdId)) {
       throw createError({
         statusCode: 400,
         statusMessage: "Valid householdId is required",

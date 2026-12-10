@@ -9,6 +9,7 @@ import type {
 import type { PantryRepository } from "./repository";
 import { calculateNextDueDate, getFrequencyLabel, generateSuggestions } from "~~/app/utils/cadence";
 import { createPrismaClient, type DbClient } from "./prismaClient";
+import { isUuid } from "./uuid";
 
 export interface RepositoryScope {
   householdId: string;
@@ -111,6 +112,7 @@ export class PrismaPantryRepository implements PantryRepository {
   }
 
   async getById(id: string): Promise<PantryItem | null> {
+    if (!isUuid(id)) return null;
     const row = await this.client.orm.public.PantryItem.where({
       id,
       householdId: this.householdId,
@@ -370,11 +372,12 @@ export class PrismaPantryRepository implements PantryRepository {
   }
 
   async markSuggested(itemIds: string[], now: Date = new Date()): Promise<void> {
-    if (!itemIds || itemIds.length === 0) return;
+    const validIds = (itemIds || []).filter(isUuid);
+    if (validIds.length === 0) return;
     const nowIso = now.toISOString();
     await this.client.transaction(async (tx) => {
       await tx.orm.public.PantryItem.where((p) =>
-        and(p.householdId.eq(this.householdId), p.id.in(itemIds))
+        and(p.householdId.eq(this.householdId), p.id.in(validIds))
       ).update({
         lastSuggestedAt: nowIso,
         updatedAt: nowIso,

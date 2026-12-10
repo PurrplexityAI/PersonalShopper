@@ -9,6 +9,13 @@ describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => 
   let householdUpdateMock: ReturnType<typeof vi.fn>;
   const householdId = "00000000-0000-4000-8000-000000000001";
   const userId = "stub_24601";
+  const itemUuid1 = "00000000-0000-4000-8000-000000000101";
+  const itemUuid2 = "00000000-0000-4000-8000-000000000102";
+  const itemUuid3 = "00000000-0000-4000-8000-000000000103";
+  const itemUuid4 = "00000000-0000-4000-8000-000000000104";
+  const itemUuid5 = "00000000-0000-4000-8000-000000000105";
+  const itemUuid6 = "00000000-0000-4000-8000-000000000106";
+  const itemUuid7 = "00000000-0000-4000-8000-000000000107";
 
   beforeEach(() => {
     mockCtx = createMockContext();
@@ -27,7 +34,7 @@ describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => 
 
   it("creates pantry items and enforces case-insensitive name uniqueness", async () => {
     const mockCreated: PantryItemRow = {
-      id: "uuid-1",
+      id: itemUuid1,
       name: "Organic Sourdough Bread",
       category: "Bakery",
       inStock: true,
@@ -60,7 +67,7 @@ describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => 
       frequencyDays: 7,
     });
 
-    expect(item1.id).toBe("uuid-1");
+    expect(item1.id).toBe(itemUuid1);
     expect(item1.name).toBe("Organic Sourdough Bread");
     expect(item1.frequencyLabel).toBe("Weekly (7d)");
     expect(item1.nextDueDate).toBeDefined();
@@ -91,13 +98,14 @@ describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => 
   });
 
   it("auto-creates non-existent item in pantry when added to shopping list", async () => {
-    // Neither getById nor findByName finds an existing item
-    mockCtx.db.orm.public.PantryItem.where = vi.fn().mockReturnValue({
+    // findByName checks by name; getById should not query Postgres with a non-UUID name
+    const whereMock = vi.fn().mockReturnValue({
       first: vi.fn().mockResolvedValue(null),
-    }) as unknown as never;
+    });
+    mockCtx.db.orm.public.PantryItem.where = whereMock as unknown as never;
 
     const mockCreated: PantryItemRow = {
-      id: "uuid-basil",
+      id: itemUuid2,
       name: "Fresh Basil",
       category: "Produce",
       inStock: false,
@@ -126,11 +134,16 @@ describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => 
     expect(result.item.inShoppingList).toBe(true);
     expect(result.item.shoppingListQuantity).toBe(2);
     expect(result.item.inStock).toBe(false);
+    // findByName runs in addToShoppingList and again in create; getById("Fresh Basil") short-circuits
+    expect(whereMock).toHaveBeenCalledTimes(2);
+    for (const call of whereMock.mock.calls) {
+      expect(typeof call[0]).toBe("function");
+    }
   });
 
   it("adds existing pantry item to shopping list without duplicate creation", async () => {
     const existing: PantryItemRow = {
-      id: "uuid-coffee",
+      id: itemUuid3,
       name: "Ground Coffee",
       category: "Beverages",
       inStock: true,
@@ -168,7 +181,7 @@ describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => 
   it("ticks off item from shopping list: marks in-stock, resets cadence timer, clears from list", async () => {
     const pastDate = "2026-08-01T10:00:00.000Z";
     const existing: PantryItemRow = {
-      id: "uuid-milk",
+      id: itemUuid4,
       name: "Whole Milk",
       category: "Dairy & Eggs",
       inStock: false,
@@ -212,7 +225,7 @@ describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => 
   it("deletes from shopping list without resetting cadence or altering pantry inStock status", async () => {
     const originalDate = "2026-09-01T10:00:00.000Z";
     const existing: PantryItemRow = {
-      id: "uuid-avo",
+      id: itemUuid5,
       name: "Avocados",
       category: "Produce",
       inStock: false,
@@ -247,7 +260,7 @@ describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => 
 
   it("updates shopping quantity accurately", async () => {
     const existing: PantryItemRow = {
-      id: "uuid-butter",
+      id: itemUuid6,
       name: "Butter",
       category: "Dairy & Eggs",
       inStock: true,
@@ -280,7 +293,7 @@ describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => 
 
   it("deletes pantry item completely", async () => {
     const existing: PantryItemRow = {
-      id: "uuid-paper",
+      id: itemUuid7,
       name: "Paper Towels",
       category: "Household",
       inStock: true,
@@ -320,7 +333,7 @@ describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => 
     }) as unknown as never;
 
     const testDate = new Date("2026-09-15T10:00:00.000Z");
-    await repo.markSuggested(["id-1", "id-2"], testDate);
+    await repo.markSuggested([itemUuid1, itemUuid2], testDate);
 
     expect(updateMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -333,6 +346,15 @@ describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => 
         updatedBy: userId,
       })
     );
+  });
+
+  it("returns null from getById and no-ops markSuggested for non-UUID inputs", async () => {
+    const whereMock = vi.fn();
+    mockCtx.db.orm.public.PantryItem.where = whereMock as unknown as never;
+
+    await expect(repo.getById("not-a-uuid")).resolves.toBeNull();
+    await repo.markSuggested(["not-a-uuid"]);
+    expect(whereMock).not.toHaveBeenCalled();
   });
 });
 
