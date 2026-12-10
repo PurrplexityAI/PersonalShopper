@@ -38,11 +38,13 @@ describe("GET /api/household", () => {
       dispose,
     });
 
+    const userInfoSpy = vi.spyOn(authModule, "getAuthUserInfo");
     const res = await householdGetHandler({ context: {} } as unknown as H3Event);
     expect(res).toEqual({
       success: true,
       data: { householdId: existingHouseholdId },
     });
+    expect(userInfoSpy).not.toHaveBeenCalled();
     expect(dispose).toHaveBeenCalledTimes(1);
   });
 
@@ -79,6 +81,12 @@ describe("GET /api/household", () => {
       dispose,
     });
 
+    vi.spyOn(authModule, "getAuthUserInfo").mockResolvedValueOnce({
+      sub: "stub_24601",
+      name: "Alex Ali",
+      email: "alex@example.com",
+    });
+
     const res = await householdGetHandler({ context: {} } as unknown as H3Event);
     expect(res.success).toBe(true);
     expect(res.data.householdId).toMatch(
@@ -87,6 +95,7 @@ describe("GET /api/household", () => {
     expect(householdCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         id: res.data.householdId,
+        name: "Alex Ali's household",
         createdBy: "stub_24601",
         updatedBy: "stub_24601",
       })
@@ -97,6 +106,51 @@ describe("GET /api/household", () => {
         userId: "stub_24601",
         createdBy: "stub_24601",
         updatedBy: "stub_24601",
+      })
+    );
+    expect(dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it("falls back to My Household when /userinfo does not return a full name", async () => {
+    const dispose = vi.fn();
+    const householdCreate = vi.fn().mockResolvedValue({});
+    const memberCreate = vi.fn().mockResolvedValue({});
+
+    const mockClient = {
+      orm: {
+        public: {
+          HouseholdMember: {
+            where: vi.fn().mockReturnValue({
+              all: vi.fn().mockResolvedValue([]),
+            }),
+          },
+        },
+      },
+      transaction: vi.fn(async (fn) =>
+        fn({
+          orm: {
+            public: {
+              Household: { create: householdCreate },
+              HouseholdMember: { create: memberCreate },
+            },
+          },
+        })
+      ),
+    } as unknown as DbClient;
+
+    vi.spyOn(dbModule, "createRequestDb").mockReturnValueOnce({
+      db: { client: mockClient },
+      isConnected: () => true,
+      dispose,
+    });
+    vi.spyOn(authModule, "getAuthUserInfo").mockResolvedValueOnce(null);
+
+    const res = await householdGetHandler({ context: {} } as unknown as H3Event);
+    expect(res.success).toBe(true);
+    expect(householdCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: res.data.householdId,
+        name: "My Household",
       })
     );
     expect(dispose).toHaveBeenCalledTimes(1);

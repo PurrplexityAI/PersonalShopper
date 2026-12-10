@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { H3Event } from "h3";
 import { ApiClient } from "@auth0/auth0-api-js";
-import { resolveAuth } from "~~/server/utils/auth";
+import { AuthClient } from "@auth0/auth0-auth-js";
+import { getAuthUserInfo, resolveAuth } from "~~/server/utils/auth";
 
 function createEventWithAuthHeader(authorization?: string): H3Event {
   return {
@@ -55,6 +56,56 @@ describe("resolveAuth (Auth0 JWT verification)", () => {
     const result = await resolveAuth(createEventWithAuthHeader("Bearer expired.jwt.token"));
 
     expect(result).toEqual({ userId: null });
+    expect(warnSpy).toHaveBeenCalled();
+  });
+});
+
+describe("getAuthUserInfo (Auth0 /userinfo)", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("returns null when Authorization Bearer token is missing", async () => {
+    const infoSpy = vi.spyOn(AuthClient.prototype, "getUserInfo");
+    const result = await getAuthUserInfo(createEventWithAuthHeader());
+
+    expect(result).toBeNull();
+    expect(infoSpy).not.toHaveBeenCalled();
+  });
+
+  it("passes through the full Auth0 UserInfoResponse when /userinfo succeeds", async () => {
+    const mockUserInfo = {
+      sub: "auth0|user-42",
+      name: "Alex Ali",
+      email: "alex@example.com",
+      email_verified: true,
+      nickname: "alex",
+    };
+    const infoSpy = vi
+      .spyOn(AuthClient.prototype, "getUserInfo")
+      .mockResolvedValueOnce(mockUserInfo);
+
+    const result = await getAuthUserInfo(
+      createEventWithAuthHeader("Bearer valid.jwt.token"),
+      "auth0|user-42"
+    );
+
+    expect(infoSpy).toHaveBeenCalledWith({
+      accessToken: "valid.jwt.token",
+      expectedSubject: "auth0|user-42",
+    });
+    expect(result).toEqual(mockUserInfo);
+  });
+
+  it("returns null and logs warning when /userinfo rejects", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(AuthClient.prototype, "getUserInfo").mockRejectedValueOnce(
+      new Error("upstream 401")
+    );
+
+    const result = await getAuthUserInfo(createEventWithAuthHeader("Bearer bad.jwt.token"));
+
+    expect(result).toBeNull();
     expect(warnSpy).toHaveBeenCalled();
   });
 });

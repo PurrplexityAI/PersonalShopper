@@ -1,7 +1,8 @@
 import { createError } from "h3";
 import { defineApiHandler } from "../../utils/apiHandler";
+import { getAuthUserInfo } from "../../utils/auth";
 
-export default defineApiHandler(async (_event, { userId, db }) => {
+export default defineApiHandler(async (event, { userId, db }) => {
   if (!userId) {
     throw createError({
       statusCode: 401,
@@ -28,13 +29,17 @@ export default defineApiHandler(async (_event, { userId, db }) => {
     };
   }
 
+  const userInfo = await getAuthUserInfo(event, userId);
+  const fullName = typeof userInfo?.name === "string" ? userInfo.name.trim() : "";
+  const householdName = fullName ? `${fullName}'s household` : "My Household";
+
   const householdId = crypto.randomUUID();
   const memberId = crypto.randomUUID();
 
   await db.client.transaction(async (tx) => {
     await tx.orm.public.Household.create({
       id: householdId,
-      name: "My Household",
+      name: householdName,
       createdBy: userId,
       updatedBy: userId,
     });
