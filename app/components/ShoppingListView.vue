@@ -653,7 +653,7 @@ watch(
         <div>
           <h3 class="font-bold text-highlighted">Your shopping list is clear!</h3>
           <p class="text-muted mt-1 max-w-sm mx-auto">
-            All pantry items are stocked, or you're ready to plan your next shop. Use the input bar below or select from Suggestions.
+            Ready to plan your next shop?
           </p>
         </div>
         <UButton
