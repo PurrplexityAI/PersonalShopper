@@ -1,7 +1,8 @@
 import { describe, it } from "vitest";
 import { expect } from "@playwright/test";
-import { setup, createPage, url } from "@nuxt/test-utils/e2e";
+import { setup, url } from "@nuxt/test-utils/e2e";
 import { devices } from "playwright-core";
+import { createAuthenticatedPage } from "./helpers/auth";
 import { runShowcaseFlow, sleep } from "./helpers/ui";
 
 describe("Flow 2: Pantry Filter & Mobile Search Action", async () => {
@@ -10,7 +11,7 @@ describe("Flow 2: Pantry Filter & Mobile Search Action", async () => {
   });
 
   it("filters pantry for ketchup using the mobile search input and illuminated search button", async () => {
-    const page = await createPage(url("/"), { ...devices["Pixel 7"] });
+    const page = await createAuthenticatedPage(url("/"), { ...devices["Pixel 7"] });
     const itemName = "Sauce, Ketchup";
     let createdItem = false;
 

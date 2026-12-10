@@ -173,6 +173,9 @@ You can also run specific test suites individually:
   ```shell
   npm run test:e2e
   ```
+
+  For running the E2E test suite, create a dedicated test user in Auth0, add `http://localhost:3001/auth/callback` to **Allowed Callback URLs**, and set `TEST_AUTH_EMAIL` and `TEST_AUTH_PASSWORD` in `.env.test`.
+  
 - **Regenerate Showcase GIFs**: Re-records the key interaction flows on mobile emulation and compiles high-quality, palette-optimized GIFs for the documentation:
   ```shell
   npm run showcase:generate

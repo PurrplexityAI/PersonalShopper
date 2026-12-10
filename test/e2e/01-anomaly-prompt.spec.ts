@@ -1,7 +1,8 @@
 import { describe, it } from "vitest";
 import { expect } from "@playwright/test";
-import { setup, createPage, url } from "@nuxt/test-utils/e2e";
+import { setup, url } from "@nuxt/test-utils/e2e";
 import { devices } from "playwright-core";
+import { createAuthenticatedPage } from "./helpers/auth";
 import { runShowcaseFlow, sleep } from "./helpers/ui";
 
 describe("Flow 1: Smart Cadence Anomaly Modal", async () => {
@@ -10,7 +11,7 @@ describe("Flow 1: Smart Cadence Anomaly Modal", async () => {
   });
 
   it("creates Greek Yogurt in pantry, triggers early anomaly prompt on shopping list, and cleans up", async () => {
-    const page = await createPage(url("/"), { ...devices["Pixel 7"] });
+    const page = await createAuthenticatedPage(url("/"), { ...devices["Pixel 7"] });
     const itemName = "Greek Yogurt";
 
     // Setup dialog listener for confirm prompts

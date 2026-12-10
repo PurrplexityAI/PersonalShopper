@@ -16,6 +16,7 @@ export default defineConfig({
         test: {
           name: "e2e",
           include: ["test/e2e/*.{test,spec}.ts"],
+          globalSetup: ["test/e2e/global-setup.ts"],
           environment: "node",
         },
       },

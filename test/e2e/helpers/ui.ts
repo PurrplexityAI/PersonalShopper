@@ -2,6 +2,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { type Page, devices } from "playwright-core";
 import { getBrowser } from "@nuxt/test-utils/e2e";
+import { applyAuthToContext } from "./auth";
 
 export const RECORDINGS_RAW_DIR = path.resolve("docs/assets/recordings/raw");
 
@@ -38,6 +39,8 @@ export async function runShowcaseFlow(
       size: { width: 412, height: 840 },
     },
   });
+
+  await applyAuthToContext(context);
 
   // Inject visual touch indicator during showcase recordings without modifying application code
   await context.addInitScript(() => {

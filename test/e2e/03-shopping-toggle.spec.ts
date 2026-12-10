@@ -1,7 +1,8 @@
 import { describe, it } from "vitest";
 import { expect } from "@playwright/test";
-import { setup, createPage, url } from "@nuxt/test-utils/e2e";
+import { setup, url } from "@nuxt/test-utils/e2e";
 import { devices } from "playwright-core";
+import { createAuthenticatedPage } from "./helpers/auth";
 import { runShowcaseFlow, sleep } from "./helpers/ui";
 
 describe("Flow 3: Shopping Checklist Toggle & Session History", async () => {
@@ -10,7 +11,7 @@ describe("Flow 3: Shopping Checklist Toggle & Session History", async () => {
   });
 
   it("checks off Sausage rolls triggering confetti and trip history, then unchecks back to active list", async () => {
-    const page = await createPage(url("/"), { ...devices["Pixel 7"] });
+    const page = await createAuthenticatedPage(url("/"), { ...devices["Pixel 7"] });
     const itemName = "Sausage rolls";
     let createdItem = false;
 
@@ -32,11 +33,14 @@ describe("Flow 3: Shopping Checklist Toggle & Session History", async () => {
         const addShoppingFab = page.locator("button[aria-label=\"Add Shopping Item\"]");
         await addShoppingFab.click();
 
-        const quickAddInput = page.getByPlaceholder("Add an item to the shopping list");
+        const drawer = page.locator("[role=\"dialog\"]").first();
+        await drawer.waitFor({ state: "visible" });
+
+        const quickAddInput = drawer.getByPlaceholder("Add an item to the shopping list");
         await quickAddInput.waitFor({ state: "visible" });
         await quickAddInput.fill(itemName);
 
-        const submitBtn = page.locator("button[aria-label=\"Add Item\"]");
+        const submitBtn = drawer.locator("button[aria-label=\"Add Item\"]");
         await submitBtn.click();
         await sleep(500);
 
