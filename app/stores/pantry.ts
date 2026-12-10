@@ -21,7 +21,7 @@ export const usePantryStore = defineStore("pantry", {
     householdId: null as string | null,
     items: [] as PantryItem[],
     categories: [] as string[],
-    activeTab: "shopping" as ActiveTab,
+    activeTab: "shopping" as ActiveTab | null,
     searchQuery: "",
     selectedCategory: null as string | null,
     stockFilter: "all" as StockFilter,

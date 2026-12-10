@@ -73,5 +73,11 @@ export function useAuthSession() {
     getAccessTokenSilently: (options?: GetTokenSilentlyOptions) =>
       $auth0.getAccessTokenSilently(options),
     redirectToLogin,
+    logout: () =>
+      $auth0.logout({
+        logoutParams: {
+          returnTo: typeof window !== "undefined" ? window.location.origin : undefined,
+        },
+      }),
   };
 }

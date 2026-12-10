@@ -10,6 +10,7 @@ export const mockAuthState = {
   error: ref<Error | null>(null),
   getAccessTokenSilently: vi.fn().mockResolvedValue("test-access-token"),
   redirectToLogin: (target?: string) => redirectToLogin(target),
+  logout: vi.fn(),
 };
 
 mockNuxtImport("useAuthSession", () => () => mockAuthState);

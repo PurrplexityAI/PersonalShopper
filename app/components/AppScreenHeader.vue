@@ -3,13 +3,25 @@ import { computed } from "vue";
 import { usePantryStore } from "~~/app/stores/pantry";
 import type { DropdownMenuItem } from "@nuxt/ui";
 
-defineProps<{
-  title: string;
+const props = withDefaults(
+  defineProps<{
+    title: string;
+    showBack?: boolean;
+    menuItems?: DropdownMenuItem[][];
+  }>(),
+  {
+    showBack: false,
+    menuItems: undefined,
+  }
+);
+
+const emit = defineEmits<{
+  back: [];
 }>();
 
 const store = usePantryStore();
 
-const menuItems = computed<DropdownMenuItem[][]>(() => [
+const defaultMenuItems = computed<DropdownMenuItem[][]>(() => [
   [
     {
       label: "Refresh",
@@ -19,20 +31,45 @@ const menuItems = computed<DropdownMenuItem[][]>(() => [
         store.loadData(false);
       },
     },
+    {
+      label: "Settings",
+      icon: "i-lucide-settings",
+      onSelect: () => {
+        void navigateTo("/settings");
+      },
+    },
   ],
 ]);
+
+const resolvedMenuItems = computed<DropdownMenuItem[][]>(() =>
+  props.menuItems !== undefined ? props.menuItems : defaultMenuItems.value
+);
+
+const hasMenuItems = computed(() =>
+  resolvedMenuItems.value.some((group) => group.length > 0)
+);
 </script>
 
 <template>
   <div class="flex items-center justify-between mt-2 sm:mt-3 mb-4">
-    <h1 class="text-xl font-bold tracking-tight text-highlighted">
-      {{ title }}
-    </h1>
+    <div class="flex items-center gap-1">
+      <UButton
+        v-if="showBack"
+        color="neutral"
+        variant="ghost"
+        icon="i-lucide-chevron-left"
+        aria-label="Back to shopping list"
+        @click="emit('back')"
+      />
+      <h1 class="text-xl font-bold tracking-tight text-highlighted">
+        {{ title }}
+      </h1>
+    </div>
 
     <div class="flex items-center gap-2">
       <slot name="actions" />
 
-      <UDropdownMenu :items="menuItems" :content="{ align: 'end' }">
+      <UDropdownMenu v-if="hasMenuItems" :items="resolvedMenuItems" :content="{ align: 'end' }">
         <UButton
           color="neutral"
           variant="ghost"
