@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
+import { usePantryStore } from "~~/app/stores/pantry";
+import type { HouseholdSummary } from "~~/shared/types";
 
+const store = usePantryStore();
 const errorMessage = ref<string | null>(null);
 const isLoading = ref(true);
 
@@ -9,11 +12,12 @@ async function resolveAndRedirect() {
   errorMessage.value = null;
   try {
     const { $api } = useNuxtApp();
-    const res = await $api<{ success: boolean; data: { householdId: string } }>("/api/household");
+    const res = await $api<{ success: boolean; data: HouseholdSummary }>("/api/household");
     const householdId = res?.data?.householdId;
     if (!householdId) {
       throw new Error("No household returned from server");
     }
+    store.setHouseholdSummary(res.data);
     await navigateTo(`/household/${householdId}`, { replace: true });
   } catch (err) {
     errorMessage.value = err instanceof Error ? err.message : String(err);

@@ -110,3 +110,28 @@ export function getCategoryColor(category: string): { bg: string; text: string; 
 
   return colors[category] || { bg: "bg-slate-100", text: "text-slate-700", border: "border-slate-200" };
 }
+
+export function formatTimeRemaining(expiresAt: string, now: Date = new Date()): string {
+  const targetMs = Date.parse(expiresAt);
+  if (Number.isNaN(targetMs)) return "less than a minute";
+
+  const diffMs = targetMs - now.getTime();
+  if (diffMs < 60_000) {
+    return "less than a minute";
+  }
+
+  if (diffMs < 3_600_000) {
+    const minutes = Math.max(1, Math.round(diffMs / 60_000));
+    if (minutes === 60) return "1 hour";
+    return `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+  }
+
+  if (diffMs < 86_400_000) {
+    const hours = Math.max(1, Math.round(diffMs / 3_600_000));
+    if (hours === 24) return "1 day";
+    return `${hours} ${hours === 1 ? "hour" : "hours"}`;
+  }
+
+  const days = Math.max(1, Math.round(diffMs / 86_400_000));
+  return `${days} ${days === 1 ? "day" : "days"}`;
+}

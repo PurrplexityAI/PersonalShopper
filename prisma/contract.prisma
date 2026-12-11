@@ -7,6 +7,7 @@ namespace unbound {
 model Household {
   id        Uuid              @id @default(uuid())
   name      String            @default("My Household")
+  ownerId   String
   createdAt TimestamptzString @default(now())
   updatedAt TimestamptzString @default(now())
   createdBy String
@@ -18,12 +19,12 @@ model Household {
 
 policy_select household_member_select {
   target = Household
-  using  = "EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = households.id AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), '')) OR (\"createdBy\" = NULLIF(current_setting('app.user_id', true), '') AND NOT EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = households.id))"
+  using  = "\"ownerId\" = NULLIF(current_setting('app.user_id', true), '') OR EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = households.id AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))"
 }
 
 policy_insert household_authenticated_insert {
   target    = Household
-  withCheck = "NULLIF(current_setting('app.user_id', true), '') IS NOT NULL AND \"createdBy\" = current_setting('app.user_id', true) AND \"updatedBy\" = current_setting('app.user_id', true)"
+  withCheck = "NULLIF(current_setting('app.user_id', true), '') IS NOT NULL AND \"createdBy\" = current_setting('app.user_id', true) AND \"updatedBy\" = current_setting('app.user_id', true) AND \"ownerId\" = current_setting('app.user_id', true)"
 }
 
 policy_update household_member_update {
@@ -32,31 +33,85 @@ policy_update household_member_update {
   withCheck = "EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = households.id AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))"
 }
 
+policy_delete household_owner_delete {
+  target = Household
+  using  = "\"ownerId\" = NULLIF(current_setting('app.user_id', true), '')"
+}
+
+model HouseholdInvite {
+  id            Uuid              @id @default(uuid())
+  householdId   Uuid
+  householdName String
+  ownerId       String
+  expiresAt     TimestamptzString
+  createdAt     TimestamptzString @default(now())
+  updatedAt     TimestamptzString @default(now())
+  createdBy     String
+  updatedBy     String
+
+  household     Household         @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@index([householdId])
+  @@map("household_invites")
+  @@rls
+}
+
+policy_select household_invite_public_select {
+  target = HouseholdInvite
+  using  = "true"
+}
+
+policy_insert household_invite_owner_insert {
+  target    = HouseholdInvite
+  withCheck = "\"createdBy\" = NULLIF(current_setting('app.user_id', true), '') AND \"updatedBy\" = current_setting('app.user_id', true) AND \"ownerId\" = current_setting('app.user_id', true) AND EXISTS (SELECT 1 FROM public.households h WHERE h.id = household_invites.\"householdId\" AND h.\"ownerId\" = NULLIF(current_setting('app.user_id', true), ''))"
+}
+
+policy_update household_invite_owner_update {
+  target    = HouseholdInvite
+  using     = "EXISTS (SELECT 1 FROM public.households h WHERE h.id = household_invites.\"householdId\" AND h.\"ownerId\" = NULLIF(current_setting('app.user_id', true), ''))"
+  withCheck = "EXISTS (SELECT 1 FROM public.households h WHERE h.id = household_invites.\"householdId\" AND h.\"ownerId\" = NULLIF(current_setting('app.user_id', true), ''))"
+}
+
 model HouseholdMember {
   id          Uuid              @id @default(uuid())
   householdId Uuid
   userId      String
+  ownerId     String
+  inviteId    Uuid?
   createdAt   TimestamptzString @default(now())
   updatedAt   TimestamptzString @default(now())
   createdBy   String
   updatedBy   String
 
   household   Household         @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  invite      HouseholdInvite?  @relation(fields: [inviteId], references: [id], onDelete: SetNull)
 
   @@unique([householdId, userId])
   @@index([userId])
+  @@index([inviteId])
   @@map("household_members")
   @@rls
 }
 
-policy_select household_member_own_select {
+policy_select household_member_own_or_owner_select {
   target = HouseholdMember
-  using  = "\"userId\" = NULLIF(current_setting('app.user_id', true), '')"
+  using  = "\"userId\" = NULLIF(current_setting('app.user_id', true), '') OR \"ownerId\" = NULLIF(current_setting('app.user_id', true), '')"
 }
 
-policy_insert household_member_self_insert {
+policy_insert household_member_insert {
   target    = HouseholdMember
-  withCheck = "\"userId\" = NULLIF(current_setting('app.user_id', true), '') AND \"createdBy\" = current_setting('app.user_id', true) AND \"updatedBy\" = current_setting('app.user_id', true) AND EXISTS (SELECT 1 FROM public.households h WHERE h.id = household_members.\"householdId\" AND h.\"createdBy\" = current_setting('app.user_id', true))"
+  withCheck = "\"createdBy\" = NULLIF(current_setting('app.user_id', true), '') AND \"updatedBy\" = current_setting('app.user_id', true) AND ((\"ownerId\" = NULLIF(current_setting('app.user_id', true), '') AND EXISTS (SELECT 1 FROM public.households h WHERE h.id = household_members.\"householdId\" AND h.\"ownerId\" = NULLIF(current_setting('app.user_id', true), ''))) OR (\"userId\" = NULLIF(current_setting('app.user_id', true), '') AND \"inviteId\" IS NOT NULL AND EXISTS (SELECT 1 FROM public.household_invites hi WHERE hi.id = household_members.\"inviteId\" AND hi.\"householdId\" = household_members.\"householdId\" AND hi.\"ownerId\" = household_members.\"ownerId\" AND hi.\"expiresAt\" > now())))"
+}
+
+policy_update household_member_owner_update {
+  target    = HouseholdMember
+  using     = "\"ownerId\" = NULLIF(current_setting('app.user_id', true), '')"
+  withCheck = "\"ownerId\" IS NOT NULL"
+}
+
+policy_delete household_member_own_or_owner_delete {
+  target = HouseholdMember
+  using  = "\"userId\" = NULLIF(current_setting('app.user_id', true), '') OR \"ownerId\" = NULLIF(current_setting('app.user_id', true), '')"
 }
 
 model PantryItem {

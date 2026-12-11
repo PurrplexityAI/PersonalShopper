@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { watch } from "vue";
+import { onMounted, watch } from "vue";
 import { usePantryStore } from "~~/app/stores/pantry";
 import AppNavbar from "~~/app/components/AppNavbar.vue";
 import ShoppingListView from "~~/app/components/ShoppingListView.vue";
@@ -9,6 +9,22 @@ import AnomalyModal from "~~/app/components/AnomalyModal.vue";
 
 const route = useRoute();
 const store = usePantryStore();
+
+onMounted(() => {
+  if (store.activeTab === null) {
+    store.activeTab = store.lastHouseholdTab;
+  }
+});
+
+watch(
+  () => store.activeTab,
+  (tab) => {
+    if (tab === "shopping" || tab === "pantry") {
+      store.lastHouseholdTab = tab;
+    }
+  },
+  { immediate: true }
+);
 
 watch(
   () => route.params.id,

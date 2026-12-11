@@ -21,8 +21,20 @@ const emit = defineEmits<{
 
 const store = usePantryStore();
 
-const defaultMenuItems = computed<DropdownMenuItem[][]>(() => [
-  [
+const defaultMenuItems = computed<DropdownMenuItem[][]>(() => {
+  const items: DropdownMenuItem[] = [];
+
+  if (store.isOwner) {
+    items.push({
+      label: "Share",
+      icon: "i-lucide-share-2",
+      onSelect: () => {
+        void navigateTo("/settings/share");
+      },
+    });
+  }
+
+  items.push(
     {
       label: "Refresh",
       icon: "i-lucide-refresh-cw",
@@ -37,9 +49,11 @@ const defaultMenuItems = computed<DropdownMenuItem[][]>(() => [
       onSelect: () => {
         void navigateTo("/settings");
       },
-    },
-  ],
-]);
+    }
+  );
+
+  return [items];
+});
 
 const resolvedMenuItems = computed<DropdownMenuItem[][]>(() =>
   props.menuItems !== undefined ? props.menuItems : defaultMenuItems.value

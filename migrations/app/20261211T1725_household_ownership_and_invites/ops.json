@@ -1,0 +1,1005 @@
+[
+  {
+    "id": "table.household_invites",
+    "label": "Create table \"household_invites\"",
+    "summary": "Creates table \"household_invites\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "household_invites"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"household_invites\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"household_invites\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"household_invites\"",
+        "sql": "CREATE TABLE \"public\".\"household_invites\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"createdBy\" text NOT NULL,\n  \"expiresAt\" timestamptz NOT NULL,\n  \"householdId\" uuid NOT NULL,\n  \"householdName\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"updatedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"updatedBy\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"household_invites\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"household_invites\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.household_members.inviteId",
+    "label": "Add column \"inviteId\" to \"household_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "inviteId",
+        "table": "household_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"inviteId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "inviteId"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"inviteId\"",
+        "sql": "ALTER TABLE \"public\".\"household_members\" ADD COLUMN \"inviteId\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"inviteId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "inviteId"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.households.ownerId",
+    "label": "Add column \"ownerId\" to \"households\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "ownerId",
+        "table": "households"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"ownerId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "households",
+          "ownerId"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"ownerId\"",
+        "sql": "ALTER TABLE \"public\".\"households\" ADD COLUMN \"ownerId\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"ownerId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "households",
+          "ownerId"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data_migration.backfill-households-ownerId",
+    "label": "Data transform: backfill-households-ownerId",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [
+      {
+        "description": "Check backfill-households-ownerId has work to do",
+        "sql": "SELECT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"households\" WHERE \"ownerId\" IS NULL LIMIT 1) AS ok",
+        "params": []
+      }
+    ],
+    "execute": [
+      {
+        "description": "Run backfill-households-ownerId",
+        "sql": "UPDATE \"public\".\"households\" SET \"ownerId\" = \"createdBy\" WHERE \"ownerId\" IS NULL",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Verify backfill-households-ownerId resolved all violations",
+        "sql": "SELECT NOT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"households\" WHERE \"ownerId\" IS NULL LIMIT 1) AS ok",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.setNotNull.households.ownerId",
+    "label": "Set NOT NULL on \"households\".\"ownerId\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "ownerId",
+        "table": "households"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"ownerId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "households",
+          "ownerId"
+        ]
+      },
+      {
+        "description": "ensure no NULL values in \"ownerId\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"public\".\"households\" WHERE \"ownerId\" IS NULL) AS \"result\"",
+        "params": []
+      }
+    ],
+    "execute": [
+      {
+        "description": "set NOT NULL on \"ownerId\"",
+        "sql": "ALTER TABLE \"public\".\"households\" ALTER COLUMN \"ownerId\" SET NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"ownerId\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "households",
+          "ownerId",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.household_invites.household_invites_householdId_idx_fb33d798",
+    "label": "Create index \"household_invites_householdId_idx_fb33d798\" on \"household_invites\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "household_invites_householdId_idx_fb33d798",
+        "table": "household_invites"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"household_invites_householdId_idx_fb33d798\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"household_invites_householdId_idx_fb33d798\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"household_invites_householdId_idx_fb33d798\"",
+        "sql": "CREATE INDEX \"household_invites_householdId_idx_fb33d798\" ON \"public\".\"household_invites\" (\"householdId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"household_invites_householdId_idx_fb33d798\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"household_invites_householdId_idx_fb33d798\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.household_members.household_members_inviteId_idx_70e012c3",
+    "label": "Create index \"household_members_inviteId_idx_70e012c3\" on \"household_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "household_members_inviteId_idx_70e012c3",
+        "table": "household_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"household_members_inviteId_idx_70e012c3\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"household_members_inviteId_idx_70e012c3\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"household_members_inviteId_idx_70e012c3\"",
+        "sql": "CREATE INDEX \"household_members_inviteId_idx_70e012c3\" ON \"public\".\"household_members\" (\"inviteId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"household_members_inviteId_idx_70e012c3\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"household_members_inviteId_idx_70e012c3\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.household_invites.household_invites_householdId_fkey",
+    "label": "Add foreign key \"household_invites_householdId_fkey\" on \"household_invites\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "household_invites_householdId_fkey",
+        "table": "household_invites"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"household_invites_householdId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "household_invites_householdId_fkey",
+          "public",
+          "\"public\".\"household_invites\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"household_invites_householdId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"household_invites\"\nADD CONSTRAINT \"household_invites_householdId_fkey\"\nFOREIGN KEY (\"householdId\")\nREFERENCES \"public\".\"households\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"household_invites_householdId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "household_invites_householdId_fkey",
+          "public",
+          "\"public\".\"household_invites\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.household_members.household_members_inviteId_fkey",
+    "label": "Add foreign key \"household_members_inviteId_fkey\" on \"household_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "household_members_inviteId_fkey",
+        "table": "household_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"household_members_inviteId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "household_members_inviteId_fkey",
+          "public",
+          "\"public\".\"household_members\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"household_members_inviteId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"household_members\"\nADD CONSTRAINT \"household_members_inviteId_fkey\"\nFOREIGN KEY (\"inviteId\")\nREFERENCES \"public\".\"household_invites\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"household_members_inviteId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "household_members_inviteId_fkey",
+          "public",
+          "\"public\".\"household_members\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rowLevelSecurity.public.household_invites",
+    "label": "Enable row-level security on \"household_invites\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rowLevelSecurity",
+        "name": "household_invites"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check RLS is not already enabled on \"household_invites\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND NOT (\"c\".\"relrowsecurity\"))) AS \"result\"",
+        "params": [
+          "public",
+          "household_invites"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "enable row-level security on \"household_invites\"",
+        "sql": "ALTER TABLE \"public\".\"household_invites\" ENABLE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify row-level security is enabled on \"household_invites\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"c\".\"relrowsecurity\")) AS \"result\"",
+        "params": [
+          "public",
+          "household_invites"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.household_invites.household_invite_owner_insert_b45317a0",
+    "label": "Create RLS policy \"household_invite_owner_insert_b45317a0\" on \"household_invites\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "household_invite_owner_insert_b45317a0",
+        "table": "household_invites"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"household_invite_owner_insert_b45317a0\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_invites",
+          "household_invite_owner_insert_b45317a0"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"household_invite_owner_insert_b45317a0\"",
+        "sql": "CREATE POLICY \"household_invite_owner_insert_b45317a0\" ON \"public\".\"household_invites\" AS PERMISSIVE FOR INSERT TO PUBLIC WITH CHECK (\"createdBy\" = NULLIF(current_setting('app.user_id', true), '') AND \"updatedBy\" = current_setting('app.user_id', true) AND EXISTS (SELECT 1 FROM public.households h WHERE h.id = household_invites.\"householdId\" AND h.\"ownerId\" = NULLIF(current_setting('app.user_id', true), '')))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"household_invite_owner_insert_b45317a0\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_invites",
+          "household_invite_owner_insert_b45317a0"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.household_invites.household_invite_owner_update_c14fc3aa",
+    "label": "Create RLS policy \"household_invite_owner_update_c14fc3aa\" on \"household_invites\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "household_invite_owner_update_c14fc3aa",
+        "table": "household_invites"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"household_invite_owner_update_c14fc3aa\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_invites",
+          "household_invite_owner_update_c14fc3aa"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"household_invite_owner_update_c14fc3aa\"",
+        "sql": "CREATE POLICY \"household_invite_owner_update_c14fc3aa\" ON \"public\".\"household_invites\" AS PERMISSIVE FOR UPDATE TO PUBLIC USING (EXISTS (SELECT 1 FROM public.households h WHERE h.id = household_invites.\"householdId\" AND h.\"ownerId\" = NULLIF(current_setting('app.user_id', true), ''))) WITH CHECK (EXISTS (SELECT 1 FROM public.households h WHERE h.id = household_invites.\"householdId\" AND h.\"ownerId\" = NULLIF(current_setting('app.user_id', true), '')))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"household_invite_owner_update_c14fc3aa\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_invites",
+          "household_invite_owner_update_c14fc3aa"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.household_invites.household_invite_public_select_dbc82c49",
+    "label": "Create RLS policy \"household_invite_public_select_dbc82c49\" on \"household_invites\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "household_invite_public_select_dbc82c49",
+        "table": "household_invites"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"household_invite_public_select_dbc82c49\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_invites",
+          "household_invite_public_select_dbc82c49"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"household_invite_public_select_dbc82c49\"",
+        "sql": "CREATE POLICY \"household_invite_public_select_dbc82c49\" ON \"public\".\"household_invites\" AS PERMISSIVE FOR SELECT TO PUBLIC USING (true)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"household_invite_public_select_dbc82c49\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_invites",
+          "household_invite_public_select_dbc82c49"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.household_members.household_member_insert_b06b2c65",
+    "label": "Create RLS policy \"household_member_insert_b06b2c65\" on \"household_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "household_member_insert_b06b2c65",
+        "table": "household_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"household_member_insert_b06b2c65\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "household_member_insert_b06b2c65"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"household_member_insert_b06b2c65\"",
+        "sql": "CREATE POLICY \"household_member_insert_b06b2c65\" ON \"public\".\"household_members\" AS PERMISSIVE FOR INSERT TO PUBLIC WITH CHECK (\"createdBy\" = NULLIF(current_setting('app.user_id', true), '') AND \"updatedBy\" = current_setting('app.user_id', true) AND (EXISTS (SELECT 1 FROM public.households h WHERE h.id = household_members.\"householdId\" AND h.\"ownerId\" = NULLIF(current_setting('app.user_id', true), '')) OR (\"userId\" = NULLIF(current_setting('app.user_id', true), '') AND \"inviteId\" IS NOT NULL AND EXISTS (SELECT 1 FROM public.household_invites hi WHERE hi.id = household_members.\"inviteId\" AND hi.\"householdId\" = household_members.\"householdId\" AND hi.\"expiresAt\" > now()))))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"household_member_insert_b06b2c65\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "household_member_insert_b06b2c65"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.household_members.household_member_own_or_owner_delete_d176ef6a",
+    "label": "Create RLS policy \"household_member_own_or_owner_delete_d176ef6a\" on \"household_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "household_member_own_or_owner_delete_d176ef6a",
+        "table": "household_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"household_member_own_or_owner_delete_d176ef6a\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "household_member_own_or_owner_delete_d176ef6a"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"household_member_own_or_owner_delete_d176ef6a\"",
+        "sql": "CREATE POLICY \"household_member_own_or_owner_delete_d176ef6a\" ON \"public\".\"household_members\" AS PERMISSIVE FOR DELETE TO PUBLIC USING (\"userId\" = NULLIF(current_setting('app.user_id', true), '') OR EXISTS (SELECT 1 FROM public.households h WHERE h.id = household_members.\"householdId\" AND h.\"ownerId\" = NULLIF(current_setting('app.user_id', true), '')))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"household_member_own_or_owner_delete_d176ef6a\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "household_member_own_or_owner_delete_d176ef6a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.household_members.household_member_own_or_owner_select_8054e5f1",
+    "label": "Create RLS policy \"household_member_own_or_owner_select_8054e5f1\" on \"household_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "household_member_own_or_owner_select_8054e5f1",
+        "table": "household_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"household_member_own_or_owner_select_8054e5f1\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "household_member_own_or_owner_select_8054e5f1"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"household_member_own_or_owner_select_8054e5f1\"",
+        "sql": "CREATE POLICY \"household_member_own_or_owner_select_8054e5f1\" ON \"public\".\"household_members\" AS PERMISSIVE FOR SELECT TO PUBLIC USING (\"userId\" = NULLIF(current_setting('app.user_id', true), '') OR EXISTS (SELECT 1 FROM public.households h WHERE h.id = household_members.\"householdId\" AND h.\"ownerId\" = NULLIF(current_setting('app.user_id', true), '')))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"household_member_own_or_owner_select_8054e5f1\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "household_member_own_or_owner_select_8054e5f1"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.household_members.household_member_owner_update_7954c606",
+    "label": "Create RLS policy \"household_member_owner_update_7954c606\" on \"household_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "household_member_owner_update_7954c606",
+        "table": "household_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"household_member_owner_update_7954c606\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "household_member_owner_update_7954c606"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"household_member_owner_update_7954c606\"",
+        "sql": "CREATE POLICY \"household_member_owner_update_7954c606\" ON \"public\".\"household_members\" AS PERMISSIVE FOR UPDATE TO PUBLIC USING (EXISTS (SELECT 1 FROM public.households h WHERE h.id = household_members.\"householdId\" AND h.\"ownerId\" = NULLIF(current_setting('app.user_id', true), ''))) WITH CHECK (EXISTS (SELECT 1 FROM public.households h WHERE h.id = household_members.\"householdId\" AND h.\"ownerId\" = NULLIF(current_setting('app.user_id', true), '')))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"household_member_owner_update_7954c606\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "household_member_owner_update_7954c606"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.households.household_authenticated_insert_7424f11e",
+    "label": "Create RLS policy \"household_authenticated_insert_7424f11e\" on \"households\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "household_authenticated_insert_7424f11e",
+        "table": "households"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"household_authenticated_insert_7424f11e\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "households",
+          "household_authenticated_insert_7424f11e"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"household_authenticated_insert_7424f11e\"",
+        "sql": "CREATE POLICY \"household_authenticated_insert_7424f11e\" ON \"public\".\"households\" AS PERMISSIVE FOR INSERT TO PUBLIC WITH CHECK (NULLIF(current_setting('app.user_id', true), '') IS NOT NULL AND \"createdBy\" = current_setting('app.user_id', true) AND \"updatedBy\" = current_setting('app.user_id', true) AND \"ownerId\" = current_setting('app.user_id', true))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"household_authenticated_insert_7424f11e\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "households",
+          "household_authenticated_insert_7424f11e"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.households.household_member_select_05abef5c",
+    "label": "Create RLS policy \"household_member_select_05abef5c\" on \"households\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "household_member_select_05abef5c",
+        "table": "households"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"household_member_select_05abef5c\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "households",
+          "household_member_select_05abef5c"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"household_member_select_05abef5c\"",
+        "sql": "CREATE POLICY \"household_member_select_05abef5c\" ON \"public\".\"households\" AS PERMISSIVE FOR SELECT TO PUBLIC USING (\"ownerId\" = NULLIF(current_setting('app.user_id', true), '') OR EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = households.id AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), '')))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"household_member_select_05abef5c\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "households",
+          "household_member_select_05abef5c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.households.household_owner_delete_334311c6",
+    "label": "Create RLS policy \"household_owner_delete_334311c6\" on \"households\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "household_owner_delete_334311c6",
+        "table": "households"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"household_owner_delete_334311c6\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "households",
+          "household_owner_delete_334311c6"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"household_owner_delete_334311c6\"",
+        "sql": "CREATE POLICY \"household_owner_delete_334311c6\" ON \"public\".\"households\" AS PERMISSIVE FOR DELETE TO PUBLIC USING (\"ownerId\" = NULLIF(current_setting('app.user_id', true), ''))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"household_owner_delete_334311c6\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "households",
+          "household_owner_delete_334311c6"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.household_members.household_member_own_select_c2e6f4bf.drop",
+    "label": "Drop RLS policy \"household_member_own_select_c2e6f4bf\" on \"household_members\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "household_member_own_select_c2e6f4bf",
+        "table": "household_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"household_member_own_select_c2e6f4bf\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "household_member_own_select_c2e6f4bf"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop RLS policy \"household_member_own_select_c2e6f4bf\"",
+        "sql": "DROP POLICY \"household_member_own_select_c2e6f4bf\" ON \"public\".\"household_members\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"household_member_own_select_c2e6f4bf\" is absent",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "household_member_own_select_c2e6f4bf"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.household_members.household_member_self_insert_f35208b9.drop",
+    "label": "Drop RLS policy \"household_member_self_insert_f35208b9\" on \"household_members\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "household_member_self_insert_f35208b9",
+        "table": "household_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"household_member_self_insert_f35208b9\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "household_member_self_insert_f35208b9"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop RLS policy \"household_member_self_insert_f35208b9\"",
+        "sql": "DROP POLICY \"household_member_self_insert_f35208b9\" ON \"public\".\"household_members\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"household_member_self_insert_f35208b9\" is absent",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "household_members",
+          "household_member_self_insert_f35208b9"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.households.household_authenticated_insert_74f62896.drop",
+    "label": "Drop RLS policy \"household_authenticated_insert_74f62896\" on \"households\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "household_authenticated_insert_74f62896",
+        "table": "households"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"household_authenticated_insert_74f62896\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "households",
+          "household_authenticated_insert_74f62896"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop RLS policy \"household_authenticated_insert_74f62896\"",
+        "sql": "DROP POLICY \"household_authenticated_insert_74f62896\" ON \"public\".\"households\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"household_authenticated_insert_74f62896\" is absent",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "households",
+          "household_authenticated_insert_74f62896"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.households.household_member_select_b3a5f0e4.drop",
+    "label": "Drop RLS policy \"household_member_select_b3a5f0e4\" on \"households\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "household_member_select_b3a5f0e4",
+        "table": "households"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"household_member_select_b3a5f0e4\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "households",
+          "household_member_select_b3a5f0e4"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop RLS policy \"household_member_select_b3a5f0e4\"",
+        "sql": "DROP POLICY \"household_member_select_b3a5f0e4\" ON \"public\".\"households\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"household_member_select_b3a5f0e4\" is absent",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "households",
+          "household_member_select_b3a5f0e4"
+        ]
+      }
+    ]
+  }
+]

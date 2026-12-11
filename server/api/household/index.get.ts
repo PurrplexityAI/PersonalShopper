@@ -1,6 +1,7 @@
 import { createError } from "h3";
 import { defineApiHandler } from "../../utils/apiHandler";
 import { getAuthUserInfo } from "../../utils/auth";
+import type { HouseholdSummary } from "~~/shared/types";
 
 export default defineApiHandler(async (event, { userId, db }) => {
   if (!userId) {
@@ -21,11 +22,38 @@ export default defineApiHandler(async (event, { userId, db }) => {
   }
 
   if (memberships.length === 1) {
+    const householdId = memberships[0]!.householdId;
+    const household = await db.client.orm.public.Household.where({
+      id: householdId,
+    }).first();
+
+    if (!household) {
+      throw createError({
+        statusCode: 404,
+        statusMessage: "Household not found",
+      });
+    }
+
+    const isOwner = household.ownerId === userId;
+    let hasOtherMembers = !isOwner;
+    if (isOwner) {
+      const members = await db.client.orm.public.HouseholdMember.where({
+        householdId,
+      }).all();
+      hasOtherMembers = members.length > 1;
+    }
+
+    const summary: HouseholdSummary = {
+      householdId,
+      name: household.name,
+      ownerId: household.ownerId,
+      isOwner,
+      hasOtherMembers,
+    };
+
     return {
       success: true,
-      data: {
-        householdId: memberships[0].householdId,
-      },
+      data: summary,
     };
   }
 
@@ -40,6 +68,7 @@ export default defineApiHandler(async (event, { userId, db }) => {
     await tx.orm.public.Household.create({
       id: householdId,
       name: householdName,
+      ownerId: userId,
       createdBy: userId,
       updatedBy: userId,
     });
@@ -47,15 +76,22 @@ export default defineApiHandler(async (event, { userId, db }) => {
       id: memberId,
       householdId,
       userId,
+      ownerId: userId,
       createdBy: userId,
       updatedBy: userId,
     });
   });
 
+  const summary: HouseholdSummary = {
+    householdId,
+    name: householdName,
+    ownerId: userId,
+    isOwner: true,
+    hasOtherMembers: false,
+  };
+
   return {
     success: true,
-    data: {
-      householdId,
-    },
+    data: summary,
   };
 });

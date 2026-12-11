@@ -66,3 +66,38 @@ export interface ApiResponse<T> {
   error?: string;
   message?: string;
 }
+
+export interface HouseholdSummary {
+  householdId: string;
+  name: string;
+  ownerId: string;
+  isOwner: boolean;
+  hasOtherMembers: boolean;
+}
+
+export interface HouseholdInviteDto {
+  id: string;
+  householdId: string;
+  householdName: string;
+  expiresAt: string;
+}
+
+export type InviteValidationDto =
+  | {
+      status: "valid";
+      inviteId: string;
+      householdId: string;
+      householdName: string;
+      needsConfirmation: boolean;
+      hasOtherMembers: boolean;
+    }
+  | {
+      status: "already_member";
+      householdName: string;
+    }
+  | {
+      status: "expired";
+    }
+  | {
+      status: "not_found";
+    };

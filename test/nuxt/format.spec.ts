@@ -5,6 +5,7 @@ import {
   formatNextDueLabel,
   formatLastBoughtLabel,
   formatFrequencyLabel,
+  formatTimeRemaining,
 } from "~~/app/utils/format";
 
 describe("Format Utilities", () => {
@@ -116,6 +117,25 @@ describe("Format Utilities", () => {
       expect(formatFrequencyLabel({ frequencyDays: 14, frequencyLabel: "Every 2 weeks (14d)", autoFrequency: true })).toBe("Needed every 2 weeks (14d)");
       expect(formatFrequencyLabel({ frequencyDays: 5, autoFrequency: true })).toBe("Needed every 5 days");
       expect(formatFrequencyLabel({ frequencyDays: 7, frequencyLabel: "Weekly (7d)", autoFrequency: false })).toBe("Repeats weekly (7d)");
+    });
+  });
+
+  describe("formatTimeRemaining", () => {
+    const fixedNow = new Date("2026-12-11T12:00:00.000Z");
+
+    it("formats less than a minute for past or very short durations", () => {
+      expect(formatTimeRemaining("2026-12-11T11:59:00.000Z", fixedNow)).toBe("less than a minute");
+      expect(formatTimeRemaining("2026-12-11T12:00:30.000Z", fixedNow)).toBe("less than a minute");
+      expect(formatTimeRemaining("invalid", fixedNow)).toBe("less than a minute");
+    });
+
+    it("formats minutes, hours, and days cleanly", () => {
+      expect(formatTimeRemaining("2026-12-11T12:01:00.000Z", fixedNow)).toBe("1 minute");
+      expect(formatTimeRemaining("2026-12-11T12:45:00.000Z", fixedNow)).toBe("45 minutes");
+      expect(formatTimeRemaining("2026-12-11T13:00:00.000Z", fixedNow)).toBe("1 hour");
+      expect(formatTimeRemaining("2026-12-12T11:00:00.000Z", fixedNow)).toBe("23 hours");
+      expect(formatTimeRemaining("2026-12-12T12:00:00.000Z", fixedNow)).toBe("1 day");
+      expect(formatTimeRemaining("2026-12-13T12:00:00.000Z", fixedNow)).toBe("2 days");
     });
   });
 });

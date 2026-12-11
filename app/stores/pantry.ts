@@ -6,6 +6,7 @@ import type {
   StockFilter,
   CreatePantryItemDto,
   UpdatePantryItemDto,
+  HouseholdSummary,
 } from "~~/shared/types";
 import { generateSuggestions, evaluateItemCadence } from "~~/app/utils/cadence";
 import { calculateBurnRatio } from "~~/app/utils/frequency";
@@ -19,9 +20,11 @@ function getErrorMessage(err: unknown): string {
 export const usePantryStore = defineStore("pantry", {
   state: () => ({
     householdId: null as string | null,
+    isOwner: null as boolean | null,
     items: [] as PantryItem[],
     categories: [] as string[],
     activeTab: "shopping" as ActiveTab | null,
+    lastHouseholdTab: "shopping" as ActiveTab,
     searchQuery: "",
     selectedCategory: null as string | null,
     stockFilter: "all" as StockFilter,
@@ -131,7 +134,35 @@ export const usePantryStore = defineStore("pantry", {
     },
 
     setHouseholdId(householdId: string) {
+      if (this.householdId !== householdId) {
+        this.isOwner = null;
+      }
       this.householdId = householdId;
+    },
+
+    setHouseholdSummary(summary: HouseholdSummary) {
+      this.householdId = summary.householdId;
+      this.isOwner = summary.isOwner;
+    },
+
+    resetHouseholdState() {
+      this.householdId = null;
+      this.isOwner = null;
+      this.items = [];
+      this.categories = [];
+      this.searchQuery = "";
+      this.selectedCategory = null;
+      this.stockFilter = "all";
+      this.isLoading = true;
+      this.isRefreshing = false;
+      this.loadError = null;
+      this.sessionPurchased = [];
+      this.hasCheckedSuggestionsSession = false;
+      this.isItemModalOpen = false;
+      this.editingItem = null;
+      this.isAnomalyOpen = false;
+      this.anomalyItem = null;
+      this.anomalyType = null;
     },
 
     householdApi(path: string): string {
@@ -156,10 +187,22 @@ export const usePantryStore = defineStore("pantry", {
 
       try {
         const { $api } = useNuxtApp();
-        const [pantryRes, catRes] = await Promise.all([
+        const summaryPromise: Promise<{ success: boolean; data: HouseholdSummary } | null> =
+          this.isOwner === null
+            ? $api<{ success: boolean; data: HouseholdSummary }>("/api/household").catch(
+                (): null => null
+              )
+            : Promise.resolve(null);
+
+        const [pantryRes, catRes, summaryRes] = await Promise.all([
           $api<{ success: boolean; data: PantryItem[] }>(this.householdApi("/pantry")),
           $api<{ success: boolean; data: string[] }>(this.householdApi("/pantry/categories")),
+          summaryPromise,
         ]);
+
+        if (summaryRes?.data && summaryRes.data.householdId === this.householdId) {
+          this.isOwner = summaryRes.data.isOwner;
+        }
 
         if (pantryRes && pantryRes.data) {
           this.items = pantryRes.data;

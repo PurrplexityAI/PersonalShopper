@@ -14,9 +14,17 @@ describe("GET /api/household", () => {
     vi.spyOn(authModule, "resolveAuth").mockResolvedValue({ userId: "stub_24601" });
   });
 
-  it("returns existing householdId when user has exactly 1 membership", async () => {
+  it("returns existing household summary when user has exactly 1 membership", async () => {
     const existingHouseholdId = "00000000-0000-4000-8000-000000000001";
     const dispose = vi.fn();
+    const memberAll = vi
+      .fn()
+      .mockResolvedValueOnce([
+        { id: "m-1", householdId: existingHouseholdId, userId: "stub_24601" },
+      ])
+      .mockResolvedValueOnce([
+        { id: "m-1", householdId: existingHouseholdId, userId: "stub_24601" },
+      ]);
 
     vi.spyOn(dbModule, "createRequestDb").mockReturnValueOnce({
       db: {
@@ -25,9 +33,16 @@ describe("GET /api/household", () => {
             public: {
               HouseholdMember: {
                 where: vi.fn().mockReturnValue({
-                  all: vi.fn().mockResolvedValue([
-                    { id: "m-1", householdId: existingHouseholdId, userId: "stub_24601" },
-                  ]),
+                  all: memberAll,
+                }),
+              },
+              Household: {
+                where: vi.fn().mockReturnValue({
+                  first: vi.fn().mockResolvedValue({
+                    id: existingHouseholdId,
+                    name: "Alex Ali's household",
+                    ownerId: "stub_24601",
+                  }),
                 }),
               },
             },
@@ -42,9 +57,62 @@ describe("GET /api/household", () => {
     const res = await householdGetHandler({ context: {} } as unknown as H3Event);
     expect(res).toEqual({
       success: true,
-      data: { householdId: existingHouseholdId },
+      data: {
+        householdId: existingHouseholdId,
+        name: "Alex Ali's household",
+        ownerId: "stub_24601",
+        isOwner: true,
+        hasOtherMembers: false,
+      },
     });
     expect(userInfoSpy).not.toHaveBeenCalled();
+    expect(dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns guest household summary when user is not the owner", async () => {
+    const existingHouseholdId = "00000000-0000-4000-8000-000000000001";
+    const dispose = vi.fn();
+
+    vi.spyOn(dbModule, "createRequestDb").mockReturnValueOnce({
+      db: {
+        client: {
+          orm: {
+            public: {
+              HouseholdMember: {
+                where: vi.fn().mockReturnValue({
+                  all: vi.fn().mockResolvedValue([
+                    { id: "m-2", householdId: existingHouseholdId, userId: "stub_24601" },
+                  ]),
+                }),
+              },
+              Household: {
+                where: vi.fn().mockReturnValue({
+                  first: vi.fn().mockResolvedValue({
+                    id: existingHouseholdId,
+                    name: "Partner's household",
+                    ownerId: "owner_999",
+                  }),
+                }),
+              },
+            },
+          },
+        } as unknown as DbClient,
+      },
+      isConnected: () => false,
+      dispose,
+    });
+
+    const res = await householdGetHandler({ context: {} } as unknown as H3Event);
+    expect(res).toEqual({
+      success: true,
+      data: {
+        householdId: existingHouseholdId,
+        name: "Partner's household",
+        ownerId: "owner_999",
+        isOwner: false,
+        hasOtherMembers: true,
+      },
+    });
     expect(dispose).toHaveBeenCalledTimes(1);
   });
 
@@ -96,6 +164,7 @@ describe("GET /api/household", () => {
       expect.objectContaining({
         id: res.data.householdId,
         name: "Alex Ali's household",
+        ownerId: "stub_24601",
         createdBy: "stub_24601",
         updatedBy: "stub_24601",
       })
@@ -104,6 +173,7 @@ describe("GET /api/household", () => {
       expect.objectContaining({
         householdId: res.data.householdId,
         userId: "stub_24601",
+        ownerId: "stub_24601",
         createdBy: "stub_24601",
         updatedBy: "stub_24601",
       })

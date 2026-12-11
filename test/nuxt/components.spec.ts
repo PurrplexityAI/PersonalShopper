@@ -146,4 +146,25 @@ describe("AppScreenHeader component", () => {
     const contextBtn = wrapper.find("button[aria-label='Screen context menu']");
     expect(contextBtn.exists()).toBe(true);
   });
+
+  it("includes Share first in default menu items only for household owners", async () => {
+    const AppScreenHeader = (await import("~~/app/components/AppScreenHeader.vue")).default;
+    const store = usePantryStore();
+
+    store.isOwner = true;
+    const ownerWrapper = await mountSuspended(AppScreenHeader, {
+      props: { title: "Shopping list" },
+    });
+    const ownerDropdown = ownerWrapper.findComponent({ name: "UDropdownMenu" });
+    const ownerItems = (ownerDropdown.props("items") as Array<Array<{ label: string }>>)[0]!;
+    expect(ownerItems.map((i) => i.label)).toEqual(["Share", "Refresh", "Settings"]);
+
+    store.isOwner = false;
+    const guestWrapper = await mountSuspended(AppScreenHeader, {
+      props: { title: "Shopping list" },
+    });
+    const guestDropdown = guestWrapper.findComponent({ name: "UDropdownMenu" });
+    const guestItems = (guestDropdown.props("items") as Array<Array<{ label: string }>>)[0]!;
+    expect(guestItems.map((i) => i.label)).toEqual(["Refresh", "Settings"]);
+  });
 });
