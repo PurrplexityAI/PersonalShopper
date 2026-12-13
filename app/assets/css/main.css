@@ -6,6 +6,10 @@
 }
 
 @layer base {
+  html {
+    scrollbar-gutter: stable;
+  }
+
   html,
   body {
     -webkit-tap-highlight-color: transparent;
