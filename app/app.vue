@@ -1,5 +1,7 @@
 <template>
   <UApp :scroll-body="{ padding: 0, margin: 0 }">
-    <NuxtPage />
+    <NuxtLayout>
+      <NuxtPage />
+    </NuxtLayout>
   </UApp>
 </template>

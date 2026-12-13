@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mountSuspended } from "@nuxt/test-utils/runtime";
 import { nextTick } from "vue";
 import AuthCallbackPage from "~~/app/pages/auth/callback.vue";
-import authGlobalMiddleware from "~~/app/middleware/auth.global";
+import authGlobalMiddleware from "~~/app/middleware/02.auth.global";
 import { resetAuthSessionLatch } from "~~/app/composables/useAuthSession";
 import { mockAuthState } from "./setup";
 
@@ -14,11 +14,31 @@ describe("/auth/callback route & OAuth error handling", () => {
     mockAuthState.isLoading.value = false;
   });
 
-  it("registers /auth/callback in Nuxt router and exempts it in auth.global middleware", async () => {
+  it("registers /auth/callback in Nuxt router and exempts it in 02.auth.global middleware", async () => {
     const router = useRouter();
     const resolved = router.resolve("/auth/callback?error=invalid_request&state=abc");
     expect(resolved.matched.length).toBeGreaterThan(0);
     expect(resolved.path).toBe("/auth/callback");
+
+    mockAuthState.isAuthenticated.value = false;
+    const loginSpy = vi
+      .spyOn(useNuxtApp().$auth0, "loginWithRedirect")
+      .mockResolvedValue(undefined);
+
+    const result = await authGlobalMiddleware(
+      resolved,
+      router.resolve("/")
+    );
+
+    expect(result).toBeUndefined();
+    expect(loginSpy).not.toHaveBeenCalled();
+  });
+
+  it("registers /system/using-messenger in Nuxt router and exempts it in 02.auth.global middleware", async () => {
+    const router = useRouter();
+    const resolved = router.resolve("/system/using-messenger?redirectUrl=%2Fjoin%2F123");
+    expect(resolved.matched.length).toBeGreaterThan(0);
+    expect(resolved.path).toBe("/system/using-messenger");
 
     mockAuthState.isAuthenticated.value = false;
     const loginSpy = vi

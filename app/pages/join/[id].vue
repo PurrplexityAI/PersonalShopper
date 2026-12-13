@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
+import SingleScreenCard from "~~/app/components/SingleScreenCard.vue";
 import { usePantryStore } from "~~/app/stores/pantry";
 import type { InviteValidationDto } from "~~/shared/types";
+
+definePageMeta({ layout: "centered" });
 
 const route = useRoute();
 const store = usePantryStore();
@@ -98,58 +101,54 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-muted flex flex-col items-center justify-center px-4 font-sans">
-    <div v-if="isLoading" class="flex flex-col items-center space-y-3 text-muted">
-      <div class="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin" />
-      <p class="font-medium">
-        {{ isJoining ? 'Joining household...' : 'Checking invite...' }}
-      </p>
-    </div>
+  <div v-if="isLoading" class="flex flex-col items-center space-y-3 text-muted">
+    <div class="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin" />
+    <p class="font-medium">
+      {{ isJoining ? 'Joining household...' : 'Checking invite...' }}
+    </p>
+  </div>
 
-    <div
-      v-else-if="errorMessage"
-      class="max-w-md w-full rounded-xl border border-default bg-default p-6 text-center space-y-5 shadow-xs"
-    >
-      <div class="w-12 h-12 rounded-full bg-error/10 text-error mx-auto flex items-center justify-center">
-        <UIcon name="i-lucide-alert-circle" class="w-6 h-6" />
-      </div>
-      <p class="text-base text-highlighted font-medium leading-relaxed">
-        {{ errorMessage }}
-      </p>
+  <SingleScreenCard
+    v-else-if="errorMessage"
+    icon="i-lucide-alert-circle"
+    icon-tone="error"
+  >
+    <p class="text-base text-highlighted font-medium leading-relaxed">
+      {{ errorMessage }}
+    </p>
+    <template #actions>
       <UButton to="/" color="primary" block>
         Return to homepage
       </UButton>
-    </div>
+    </template>
+  </SingleScreenCard>
 
-    <div
-      v-else-if="pendingInvite"
-      class="max-w-md w-full rounded-xl border border-default bg-default p-6 text-center space-y-5 shadow-xs"
-    >
-      <div class="w-12 h-12 rounded-full bg-primary/10 text-primary mx-auto flex items-center justify-center">
-        <UIcon name="i-lucide-users" class="w-6 h-6" />
-      </div>
-      <p class="text-base text-highlighted font-medium leading-relaxed">
-        {{ confirmationMessage }}
-      </p>
-      <div class="space-y-2">
-        <UButton
-          color="primary"
-          block
-          :loading="isJoining"
-          @click="acceptInvite"
-        >
-          {{ `Join ${pendingInvite.householdName}` }}
-        </UButton>
-        <UButton
-          to="/"
-          color="neutral"
-          variant="outline"
-          block
-          :disabled="isJoining"
-        >
-          Cancel
-        </UButton>
-      </div>
-    </div>
-  </div>
+  <SingleScreenCard
+    v-else-if="pendingInvite"
+    icon="i-lucide-users"
+    icon-tone="primary"
+  >
+    <p class="text-base text-highlighted font-medium leading-relaxed">
+      {{ confirmationMessage }}
+    </p>
+    <template #actions>
+      <UButton
+        color="primary"
+        block
+        :loading="isJoining"
+        @click="acceptInvite"
+      >
+        {{ `Join ${pendingInvite.householdName}` }}
+      </UButton>
+      <UButton
+        to="/"
+        color="neutral"
+        variant="outline"
+        block
+        :disabled="isJoining"
+      >
+        Cancel
+      </UButton>
+    </template>
+  </SingleScreenCard>
 </template>

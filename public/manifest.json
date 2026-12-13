@@ -1,6 +1,6 @@
 {
-  "short_name": "Pantry",
-  "name": "Personal Shopper & Pantry Tracker",
+  "short_name": "Personal Shopper",
+  "name": "Personal Shopper",
   "icons": [
     {
       "src": "/pantry-icon.svg",
@@ -9,7 +9,7 @@
     }
   ],
   "start_url": "/",
-  "background_color": "#ffffff",
+  "background_color": "#f8fafc",
   "theme_color": "#10b981",
   "display": "standalone",
   "orientation": "portrait-primary"

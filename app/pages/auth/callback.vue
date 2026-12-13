@@ -5,6 +5,8 @@ import { redirectToLogin } from "~~/app/composables/useAuthSession";
 const route = useRoute();
 const { $auth0 } = useNuxtApp();
 
+definePageMeta({ layout: "centered" });
+
 const callbackError = ref<string | null>(null);
 const FRIENDLY_LOGIN_ERROR = "Sorry, there was a problem logging you in right now.";
 
@@ -43,27 +45,25 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-muted flex flex-col items-center justify-center px-4 font-sans">
-    <div v-if="callbackError" class="max-w-md w-full text-center space-y-4">
-      <UAlert
-        color="error"
-        variant="subtle"
-        icon="i-lucide-alert-triangle"
-        title="Sign in failed"
-        :description="callbackError"
-      />
-      <UButton
-        color="primary"
-        variant="solid"
-        @click="redirectToLogin('/')"
-      >
-        Try again
-      </UButton>
-    </div>
+  <div v-if="callbackError" class="max-w-md w-full text-center space-y-4">
+    <UAlert
+      color="error"
+      variant="subtle"
+      icon="i-lucide-alert-triangle"
+      title="Sign in failed"
+      :description="callbackError"
+    />
+    <UButton
+      color="primary"
+      variant="solid"
+      @click="redirectToLogin('/')"
+    >
+      Try again
+    </UButton>
+  </div>
 
-    <div v-else class="flex flex-col items-center space-y-3 text-muted">
-      <div class="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin" />
-      <p class="font-medium">Completing sign in...</p>
-    </div>
+  <div v-else class="flex flex-col items-center space-y-3 text-muted">
+    <div class="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin" />
+    <p class="font-medium">Completing sign in...</p>
   </div>
 </template>

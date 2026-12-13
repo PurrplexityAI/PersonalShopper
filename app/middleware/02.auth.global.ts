@@ -1,8 +1,9 @@
 import { watch } from "vue";
+import { MESSENGER_HOLDING_PATH } from "~~/app/utils/messenger";
 
 export default defineNuxtRouteMiddleware(async (to) => {
   if (import.meta.server) return;
-  if (to.path === "/auth/callback") return;
+  if (to.path === "/auth/callback" || to.path === MESSENGER_HOLDING_PATH) return;
 
   const { isLoading, isAuthenticated, redirectToLogin } = useAuthSession();
 
