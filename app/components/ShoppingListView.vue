@@ -598,8 +598,11 @@ watch(
 </script>
 
 <template>
-  <div class="space-y-4 pb-36 sm:pb-36">
-    <!-- Screen Header Component (Desktop Category & Sort in Actions Slot) -->
+  <div class="sm:flex-1 sm:min-h-0 sm:flex sm:flex-col">
+    <!-- Scrollable List Area (Full-width on desktop so scrollbar stays at viewport edge) -->
+    <div class="space-y-4 pb-36 sm:pb-6 sm:flex-1 sm:min-h-0 sm:overflow-y-auto sm:[scrollbar-gutter:stable]">
+      <div class="sm:max-w-5xl sm:w-full sm:mx-auto sm:px-4 space-y-4">
+        <!-- Screen Header Component (Desktop Category & Sort in Actions Slot) -->
     <div class="space-y-4">
       <AppScreenHeader title="Shopping list">
         <template #actions>
@@ -751,9 +754,11 @@ watch(
         </template>
       </UCollapsible>
     </div>
+      </div>
+    </div>
 
-    <!-- Desktop Add Item Fixed Bottom Bar (Fixed to bottom, bg-muted provides clipping, generous top padding) -->
-    <div class="hidden sm:block fixed bottom-0 left-0 right-0 z-30 bg-muted pt-4 pb-4">
+    <!-- Desktop Add Item Bottom Bar (In-flow flex footer, never overlaps scrolling items) -->
+    <div class="hidden sm:block shrink-0 bg-muted pt-4 pb-6">
       <div class="max-w-5xl w-full mx-auto px-4">
         <!-- Unified Input Box with buttons side-by-side inside so input respects space occupied by buttons -->
         <div

@@ -75,14 +75,14 @@ describe("ShoppingListView component", () => {
     });
   });
 
-  describe("Desktop clipped layout & add item UI", () => {
-    it("renders the fixed bottom add bar with bg-muted clipping and top padding", async () => {
+  describe("Desktop flex footer layout & add item UI", () => {
+    it("renders the desktop bottom add bar as an in-flow footer with bg-muted and bottom padding", async () => {
       const wrapper = await mountSuspended(ShoppingListView);
-      const addRegion = wrapper.find(".hidden.sm\\:block.fixed.bottom-0");
+      const addRegion = wrapper.find(".hidden.sm\\:block.shrink-0");
       expect(addRegion.exists()).toBe(true);
       expect(addRegion.classes()).toContain("bg-muted");
       expect(addRegion.classes()).toContain("pt-4");
-      expect(addRegion.classes()).toContain("pb-4");
+      expect(addRegion.classes()).toContain("pb-6");
     });
 
     it("configures UInputMenu with search type and autocomplete off to prevent browser autofill", async () => {
@@ -93,9 +93,10 @@ describe("ShoppingListView component", () => {
       expect(desktopInput.attributes("autocomplete")).toBe("off");
     });
 
-    it("renders shopping list title and items in normal page scrolling flow with bottom clearance", async () => {
+    it("renders shopping list title and items in scrollable container with mobile bottom clearance", async () => {
       const wrapper = await mountSuspended(ShoppingListView);
-      expect(wrapper.classes()).toContain("pb-36");
+      const scrollRegion = wrapper.find(".pb-36");
+      expect(scrollRegion.exists()).toBe(true);
       expect(wrapper.text()).toContain("Shopping list");
     });
   });

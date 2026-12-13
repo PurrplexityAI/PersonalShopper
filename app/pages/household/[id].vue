@@ -40,12 +40,18 @@ watch(
 </script>
 
 <template>
-  <div class="min-h-screen bg-muted flex flex-col font-sans">
+  <div
+    class="min-h-screen bg-muted flex flex-col font-sans"
+    :class="{ 'sm:h-dvh sm:overflow-hidden': store.activeTab === 'shopping' }"
+  >
     <!-- Main Navigation (Desktop Top & Mobile Bottom) -->
     <AppNavbar />
 
     <!-- Main Content Area -->
-    <main class="flex-1 max-w-5xl w-full mx-auto px-4 pt-2 sm:pt-16 pb-4 sm:pb-6">
+    <main
+      class="flex-1 max-w-5xl w-full mx-auto px-4 pt-2 sm:pt-16 pb-4 sm:pb-6"
+      :class="{ 'sm:max-w-none sm:px-0 sm:pb-0 sm:min-h-0 sm:flex sm:flex-col': store.activeTab === 'shopping' }"
+    >
       <div v-if="store.isLoading" class="flex flex-col items-center justify-center py-20 space-y-3 text-muted">
         <div class="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin" />
         <p class="font-medium">Loading your pantry & shopping list...</p>
