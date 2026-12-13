@@ -6,6 +6,7 @@
   "compatibility_flags": [
     "nodejs_compat"
   ],
+  "keep_vars": true,
   "assets": {
     "binding": "ASSETS",
     "directory": "./.output/public"
@@ -16,13 +17,7 @@
   "env": {
     "production": {
       "workers_dev": false,
-      "preview_urls": false,
-      "routes": [
-        {
-          "pattern": "shopper.ali.uk.com",
-          "custom_domain": true
-        }
-      ]
+      "preview_urls": false
     }
   }
 }
