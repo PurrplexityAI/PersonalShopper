@@ -8,6 +8,13 @@ import { runShowcaseFlow, sleep } from "./helpers/ui";
 describe("Flow 2: Pantry Filter & Mobile Search Action", async () => {
   await setup({
     browser: true,
+    browserOptions: {
+      type: "chromium",
+      launch: {
+        channel: "chromium",
+        args: ["--log-level=3"],
+      },
+    },
   });
 
   it("filters pantry for ketchup using the mobile search input and illuminated search button", async () => {

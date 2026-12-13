@@ -86,7 +86,10 @@ export async function setup(project: TestProject): Promise<void> {
     serverLogs.push(chunk.toString());
   });
 
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({
+    channel: "chromium",
+    args: ["--log-level=3"],
+  });
 
   try {
     try {

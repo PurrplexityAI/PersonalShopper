@@ -8,6 +8,13 @@ import { runShowcaseFlow, sleep } from "./helpers/ui";
 describe("Flow 3: Shopping Checklist Toggle & Session History", async () => {
   await setup({
     browser: true,
+    browserOptions: {
+      type: "chromium",
+      launch: {
+        channel: "chromium",
+        args: ["--log-level=3"],
+      },
+    },
   });
 
   it("checks off Sausage rolls triggering confetti and trip history, then unchecks back to active list", async () => {

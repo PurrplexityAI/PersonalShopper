@@ -8,6 +8,13 @@ import { runShowcaseFlow, sleep } from "./helpers/ui";
 describe("Flow 1: Smart Cadence Anomaly Modal", async () => {
   await setup({
     browser: true,
+    browserOptions: {
+      type: "chromium",
+      launch: {
+        channel: "chromium",
+        args: ["--log-level=3"],
+      },
+    },
   });
 
   it("creates Greek Yogurt in pantry, triggers early anomaly prompt on shopping list, and cleans up", async () => {
