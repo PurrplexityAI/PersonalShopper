@@ -14,6 +14,7 @@ export const CADENCE_OPTIONS: CadenceOption[] = [
   { days: 30, label: "Monthly (30d)" },
   { days: 60, label: "Every 2 months" },
   { days: 90, label: "Quarterly (90d)" },
+  { days: 365, label: "Annually (365d)" },
 ];
 
 /**
@@ -31,6 +32,7 @@ export function getFrequencyLabel(frequencyDays: number): string {
   if (frequencyDays === 30) return "Monthly (30d)";
   if (frequencyDays === 60) return "Every 2 months";
   if (frequencyDays === 90) return "Quarterly";
+  if (frequencyDays === 365) return "Annually";
   return `Every ${frequencyDays} days`;
 }
 

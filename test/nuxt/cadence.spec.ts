@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  CADENCE_OPTIONS,
   getFrequencyLabel,
   calculateNextDueDate,
   evaluateItemCadence,
@@ -16,7 +17,13 @@ describe("Cadence Calculation Engine", () => {
     expect(getFrequencyLabel(14)).toBe("Every 2 weeks (14d)");
     expect(getFrequencyLabel(21)).toBe("Every 3 weeks (21d)");
     expect(getFrequencyLabel(30)).toBe("Monthly (30d)");
+    expect(getFrequencyLabel(90)).toBe("Quarterly");
+    expect(getFrequencyLabel(365)).toBe("Annually");
     expect(getFrequencyLabel(45)).toBe("Every 45 days");
+  });
+
+  it("includes annually in CADENCE_OPTIONS", () => {
+    expect(CADENCE_OPTIONS).toContainEqual({ days: 365, label: "Annually (365d)" });
   });
 
   it("calculates next due date properly from last purchase date", () => {
