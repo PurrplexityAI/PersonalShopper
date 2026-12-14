@@ -14,7 +14,6 @@
     "build": "nuxt build",
     "preview": "nuxt preview",
     "deploy:dev": "wrangler deploy",
-    "deploy:prod": "wrangler deploy --env production",
     "test": "nuxt test",
     "test:unit": "nuxt test --project nuxt",
     "test:e2e": "nuxt test --project e2e",

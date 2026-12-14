@@ -39,8 +39,8 @@ Refactoring technical debt, cleaning data models, and setting consistent API pat
 - **Status**: `Planned`
 - **Context**: API route namespaces currently have overlapping patterns (e.g. `/thing/:id` alongside `/thing/action` style RPC routes), which can create routing ambiguities and complicates middleware application.
 - **Proposed Solution**: Restructure the Nitro API route hierarchy following strict REST conventions:
-  - Resource CRUD: `GET /api/pantry`, `POST /api/pantry`, `GET /api/pantry/:id`, `PATCH /api/pantry/:id`, `DELETE /api/pantry/:id`
-  - Sub-resources / Actions: `POST /api/pantry/:id/stock-toggle`, `POST /api/shopping-list/:id/check`
+  - Resource CRUD: `GET /api/household/:householdId/pantry`, `POST /api/household/:householdId/pantry`, `GET /api/household/:householdId/pantry/:id`, `PATCH /api/household/:householdId/pantry/:id`, `DELETE /api/household/:householdId/pantry/:id`
+  - Sub-resources / Actions: `POST /api/household/:householdId/pantry/:id/stock-toggle`, `POST /api/household/:householdId/shopping-list/:id/check`
 
 ### Database Access & Query Chain Optimization
 - **Status**: `Planned`
@@ -88,9 +88,9 @@ Platform features required to support multi-user households and control producti
 - **Proposed Solution**: Implement client and server-side feature flags with daily/monthly usage quotas or subscription tiers to prevent uncontrolled inference expenditure.
 
 ### Authentication & Multi-User Household Tenancy
-- **Status**: `Planned`
-- **Context**: Currently operating in single-tenant mode. Households need shared shopping lists where multiple family members can view and check off items concurrently.
-- **Proposed Solution**: Integrate lightweight authentication (e.g. Supabase Auth or Cloudflare Access) with household account scoping, granting shared inventory access to invited members.
+- **Status**: `Shipped`
+- **Context**: Households need shared shopping lists and pantry inventories where multiple members can view, manage, and check off items concurrently with strict tenant isolation.
+- **Implemented Solution**: Integrated Auth0 Bearer JWT authentication (`resolveAuth`) with PostgreSQL Row-Level Security (`app.user_id` session context via `createRequestDb`), household-scoped API routes (`/api/household/[householdId]/...`), and invite/join flows (`/api/invites/[id]/...`).
 
 ### Desktop Navigation Menu & Sidebar Refactor
 - **Status**: `Planned`

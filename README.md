@@ -49,7 +49,7 @@ PersonalShopper/
 ├── prisma/                # Prisma contract definition (contract.prisma, contract.json)
 ├── public/                # Static assets, icons, and web manifest
 ├── server/                # Nitro server engine
-│   ├── api/               # REST API endpoints (/api/pantry, /api/shopping-list)
+│   ├── api/               # REST API endpoints (/api/household/[householdId]/..., /api/invites/...)
 │   └── utils/             # Prisma client factory and repository pattern (PrismaPantryRepository)
 ├── shared/                # Shared TypeScript models and DTO interfaces
 ├── test/                  # Automated Vitest test suite with mocked Prisma context
@@ -192,13 +192,18 @@ npm run typecheck
 
 ### Production Build & Edge Deployment
 
-Build the client bundle and Cloudflare Workers Nitro server:
+Production deployments are triggered manually from the GitHub Actions UI (**Actions → Deploy Production → Run workflow**) via [`.github/workflows/deploy-production.yml`](.github/workflows/deploy-production.yml).
+
+Configure a **`production`** GitHub Environment (**Settings → Environments**) with:
+- **Secrets**: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `NUXT_DIRECT_URL` (for Prisma migrations). Worker runtime secrets such as `NUXT_DATABASE_URL` are preserved in Cloudflare across deploys.
+- **Variables**: `NUXT_PUBLIC_AUTH0_DOMAIN`, `NUXT_PUBLIC_AUTH0_CLIENT_ID`, and `NUXT_PUBLIC_AUTH0_AUDIENCE` (baked into the SPA client bundle during `npm run build`).
+
+For local builds or dev Worker deploys:
 
 ```shell
 npm run build
+npm run deploy:dev
 ```
-
-Deploy to Cloudflare Workers via Wrangler, `npm run deploy:dev` or `npm run deploy:prod` respectively.
 
 
 ## Roadmap
