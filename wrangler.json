@@ -23,12 +23,7 @@
 					"pattern": "shopper.ali.uk.com",
 					"custom_domain": true
 				}
-			],
-			"vars": {
-				"NUXT_PUBLIC_AUTH0_AUDIENCE": "https://shopper.ali.uk.com/api",
-				"NUXT_PUBLIC_AUTH0_CLIENT_ID": "4tD3DfUZl7HERL1v6QZUJDqb6LWdYij3",
-				"NUXT_PUBLIC_AUTH0_DOMAIN": "purrplexityai.uk.auth0.com"
-			}
+			]
 		}
 	}
 }
