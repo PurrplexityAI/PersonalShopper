@@ -43,10 +43,7 @@ export default defineNuxtConfig({
         { rel: "manifest", href: "/manifest.json" },
       ],
       script: [
-        {
-          innerHTML:
-            "window.__deferredInstallPrompt=null;window.__pwaInstalled=false;window.addEventListener(\"beforeinstallprompt\",function(e){e.preventDefault();window.__deferredInstallPrompt=e;try{localStorage.setItem(\"personal_shopper_pwa_installable\",\"1\");}catch(_){}});window.addEventListener(\"appinstalled\",function(){window.__deferredInstallPrompt=null;window.__pwaInstalled=true;try{localStorage.removeItem(\"personal_shopper_pwa_installable\");}catch(_){}});",
-        },
+        { src: "/pwa-init.js" },
       ],
     },
   },
