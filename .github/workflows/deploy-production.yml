@@ -24,6 +24,10 @@ jobs:
     name: Build, Migrate & Deploy (Production)
     runs-on: ubuntu-latest
     environment: production
+    env:
+      NUXT_PUBLIC_AUTH0_DOMAIN: ${{ vars.NUXT_PUBLIC_AUTH0_DOMAIN }}
+      NUXT_PUBLIC_AUTH0_CLIENT_ID: ${{ vars.NUXT_PUBLIC_AUTH0_CLIENT_ID }}
+      NUXT_PUBLIC_AUTH0_AUDIENCE: ${{ vars.NUXT_PUBLIC_AUTH0_AUDIENCE }}
 
     steps:
       - name: Checkout repository
@@ -54,10 +58,6 @@ jobs:
         run: npm run test:unit
 
       - name: Build Nuxt application
-        env:
-          NUXT_PUBLIC_AUTH0_DOMAIN: ${{ vars.NUXT_PUBLIC_AUTH0_DOMAIN }}
-          NUXT_PUBLIC_AUTH0_CLIENT_ID: ${{ vars.NUXT_PUBLIC_AUTH0_CLIENT_ID }}
-          NUXT_PUBLIC_AUTH0_AUDIENCE: ${{ vars.NUXT_PUBLIC_AUTH0_AUDIENCE }}
         run: npm run build
 
       - name: Apply and verify Prisma migrations
