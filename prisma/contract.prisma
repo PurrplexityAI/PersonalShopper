@@ -150,3 +150,32 @@ policy_all pantry_item_household_member_all {
   using     = "EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = pantry_items.\"householdId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))"
   withCheck = "EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = pantry_items.\"householdId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))"
 }
+
+model OnboardingCompletion {
+  id          Uuid              @id @default(uuid())
+  scope       String
+  userId      String?
+  householdId Uuid?
+  screenId    String
+  completedAt TimestamptzString @default(now())
+  createdBy   String
+
+  household   Household?        @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, screenId])
+  @@unique([householdId, screenId])
+  @@index([userId])
+  @@index([householdId])
+  @@map("onboarding_completions")
+  @@rls
+}
+
+policy_select onboarding_completion_select {
+  target = OnboardingCompletion
+  using  = "(\"scope\" = 'user' AND \"userId\" = NULLIF(current_setting('app.user_id', true), '')) OR (\"scope\" = 'household' AND \"householdId\" IS NOT NULL AND EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = onboarding_completions.\"householdId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), '')))"
+}
+
+policy_insert onboarding_completion_insert {
+  target    = OnboardingCompletion
+  withCheck = "\"createdBy\" = NULLIF(current_setting('app.user_id', true), '') AND ((\"scope\" = 'user' AND \"userId\" = NULLIF(current_setting('app.user_id', true), '') AND \"householdId\" IS NULL) OR (\"scope\" = 'household' AND \"userId\" IS NULL AND \"householdId\" IS NOT NULL AND EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = onboarding_completions.\"householdId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))))"
+}

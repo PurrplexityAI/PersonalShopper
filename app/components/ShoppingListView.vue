@@ -2,6 +2,7 @@
 import { ref, computed, nextTick, watch, onMounted } from "vue";
 import { useFocus, useMediaQuery } from "@vueuse/core";
 import { usePantryStore } from "~~/app/stores/pantry";
+import { useOnboardingStore, shouldCheckOnboardingToday } from "~~/app/stores/onboarding";
 import type { PantryItem } from "~~/shared/types";
 import { sortPantryItems, type PantrySortOption } from "~~/app/utils/sort";
 import { CADENCE_OPTIONS, sortSuggestionsSoonestFirst } from "~~/app/utils/cadence";
@@ -11,9 +12,11 @@ import PantrySortSelect from "./PantrySortSelect.vue";
 import ShoppingListItemCard from "./ShoppingListItemCard.vue";
 import SuggestionListItem from "./SuggestionListItem.vue";
 import AnomalyModal from "./AnomalyModal.vue";
+import OnboardingOverlay from "./onboarding/OnboardingOverlay.vue";
 import { calculateBurnRatio } from "~~/app/utils/frequency";
 
 const store = usePantryStore();
+const onboardingStore = useOnboardingStore();
 const toast = useToast();
 
 const isDesktop = useMediaQuery("(min-width: 640px)");
@@ -307,8 +310,7 @@ watch(
   }
 );
 
-// Session auto-open on first entry to screen (both desktop and mobile)
-onMounted(() => {
+function tryAutoOpenSuggestions() {
   if (!store.hasCheckedSuggestionsSession) {
     store.hasCheckedSuggestionsSession = true;
     if (store.suggestions.length > 0) {
@@ -320,6 +322,21 @@ onMounted(() => {
       }
     }
   }
+}
+
+// Session auto-open on first entry to screen (after onboarding completes/skips)
+onMounted(async () => {
+  if (store.householdId && !onboardingStore.hasCheckedSession && shouldCheckOnboardingToday()) {
+    const started = await onboardingStore.checkAndStartOnboarding({
+      householdId: store.householdId,
+      isOwner: store.isOwner,
+      items: store.items,
+    });
+    if (started) {
+      return;
+    }
+  }
+  tryAutoOpenSuggestions();
 });
 
 
@@ -1039,6 +1056,9 @@ watch(
       :lasted-days="anomalyLastedDays"
       @select="handleAnomalySelect"
     />
+
+    <!-- Onboarding Overlay -->
+    <OnboardingOverlay @closed="tryAutoOpenSuggestions" />
   </div>
 </template>
 

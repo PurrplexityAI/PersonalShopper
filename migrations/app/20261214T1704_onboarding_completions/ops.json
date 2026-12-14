@@ -1,0 +1,370 @@
+[
+  {
+    "id": "table.onboarding_completions",
+    "label": "Create table \"onboarding_completions\"",
+    "summary": "Creates table \"onboarding_completions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "onboarding_completions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"onboarding_completions\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"onboarding_completions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"onboarding_completions\"",
+        "sql": "CREATE TABLE \"public\".\"onboarding_completions\" (\n  \"completedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"createdBy\" text NOT NULL,\n  \"householdId\" uuid,\n  \"id\" uuid NOT NULL,\n  \"scope\" text NOT NULL,\n  \"screenId\" text NOT NULL,\n  \"userId\" text,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"onboarding_completions\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"onboarding_completions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.onboarding_completions.onboarding_completions_userId_screenId_key",
+    "label": "Add unique constraint on \"onboarding_completions\" (userId, screenId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "onboarding_completions_userId_screenId_key",
+        "table": "onboarding_completions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"onboarding_completions_userId_screenId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "onboarding_completions_userId_screenId_key",
+          "public",
+          "\"public\".\"onboarding_completions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"onboarding_completions_userId_screenId_key\"",
+        "sql": "ALTER TABLE \"public\".\"onboarding_completions\" ADD CONSTRAINT \"onboarding_completions_userId_screenId_key\" UNIQUE (\"userId\", \"screenId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"onboarding_completions_userId_screenId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "onboarding_completions_userId_screenId_key",
+          "public",
+          "\"public\".\"onboarding_completions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.onboarding_completions.onboarding_completions_householdId_screenId_key",
+    "label": "Add unique constraint on \"onboarding_completions\" (householdId, screenId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "onboarding_completions_householdId_screenId_key",
+        "table": "onboarding_completions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"onboarding_completions_householdId_screenId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "onboarding_completions_householdId_screenId_key",
+          "public",
+          "\"public\".\"onboarding_completions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"onboarding_completions_householdId_screenId_key\"",
+        "sql": "ALTER TABLE \"public\".\"onboarding_completions\" ADD CONSTRAINT \"onboarding_completions_householdId_screenId_key\" UNIQUE (\"householdId\", \"screenId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"onboarding_completions_householdId_screenId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "onboarding_completions_householdId_screenId_key",
+          "public",
+          "\"public\".\"onboarding_completions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.onboarding_completions.onboarding_completions_householdId_idx_fb33d798",
+    "label": "Create index \"onboarding_completions_householdId_idx_fb33d798\" on \"onboarding_completions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "onboarding_completions_householdId_idx_fb33d798",
+        "table": "onboarding_completions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"onboarding_completions_householdId_idx_fb33d798\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"onboarding_completions_householdId_idx_fb33d798\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"onboarding_completions_householdId_idx_fb33d798\"",
+        "sql": "CREATE INDEX \"onboarding_completions_householdId_idx_fb33d798\" ON \"public\".\"onboarding_completions\" (\"householdId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"onboarding_completions_householdId_idx_fb33d798\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"onboarding_completions_householdId_idx_fb33d798\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.onboarding_completions.onboarding_completions_userId_idx_a489d58a",
+    "label": "Create index \"onboarding_completions_userId_idx_a489d58a\" on \"onboarding_completions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "onboarding_completions_userId_idx_a489d58a",
+        "table": "onboarding_completions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"onboarding_completions_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"onboarding_completions_userId_idx_a489d58a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"onboarding_completions_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"onboarding_completions_userId_idx_a489d58a\" ON \"public\".\"onboarding_completions\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"onboarding_completions_userId_idx_a489d58a\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"onboarding_completions_userId_idx_a489d58a\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.onboarding_completions.onboarding_completions_householdId_fkey",
+    "label": "Add foreign key \"onboarding_completions_householdId_fkey\" on \"onboarding_completions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "onboarding_completions_householdId_fkey",
+        "table": "onboarding_completions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"onboarding_completions_householdId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "onboarding_completions_householdId_fkey",
+          "public",
+          "\"public\".\"onboarding_completions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"onboarding_completions_householdId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"onboarding_completions\"\nADD CONSTRAINT \"onboarding_completions_householdId_fkey\"\nFOREIGN KEY (\"householdId\")\nREFERENCES \"public\".\"households\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"onboarding_completions_householdId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "onboarding_completions_householdId_fkey",
+          "public",
+          "\"public\".\"onboarding_completions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rowLevelSecurity.public.onboarding_completions",
+    "label": "Enable row-level security on \"onboarding_completions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rowLevelSecurity",
+        "name": "onboarding_completions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check RLS is not already enabled on \"onboarding_completions\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND NOT (\"c\".\"relrowsecurity\"))) AS \"result\"",
+        "params": [
+          "public",
+          "onboarding_completions"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "enable row-level security on \"onboarding_completions\"",
+        "sql": "ALTER TABLE \"public\".\"onboarding_completions\" ENABLE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify row-level security is enabled on \"onboarding_completions\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"c\".\"relrowsecurity\")) AS \"result\"",
+        "params": [
+          "public",
+          "onboarding_completions"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.onboarding_completions.onboarding_completion_insert_9525d8d9",
+    "label": "Create RLS policy \"onboarding_completion_insert_9525d8d9\" on \"onboarding_completions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "onboarding_completion_insert_9525d8d9",
+        "table": "onboarding_completions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"onboarding_completion_insert_9525d8d9\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "onboarding_completions",
+          "onboarding_completion_insert_9525d8d9"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"onboarding_completion_insert_9525d8d9\"",
+        "sql": "CREATE POLICY \"onboarding_completion_insert_9525d8d9\" ON \"public\".\"onboarding_completions\" AS PERMISSIVE FOR INSERT TO PUBLIC WITH CHECK (\"createdBy\" = NULLIF(current_setting('app.user_id', true), '') AND ((\"scope\" = 'user' AND \"userId\" = NULLIF(current_setting('app.user_id', true), '') AND \"householdId\" IS NULL) OR (\"scope\" = 'household' AND \"userId\" IS NULL AND \"householdId\" IS NOT NULL AND EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = onboarding_completions.\"householdId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), '')))))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"onboarding_completion_insert_9525d8d9\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "onboarding_completions",
+          "onboarding_completion_insert_9525d8d9"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.onboarding_completions.onboarding_completion_select_4d10db88",
+    "label": "Create RLS policy \"onboarding_completion_select_4d10db88\" on \"onboarding_completions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "onboarding_completion_select_4d10db88",
+        "table": "onboarding_completions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"onboarding_completion_select_4d10db88\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "onboarding_completions",
+          "onboarding_completion_select_4d10db88"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"onboarding_completion_select_4d10db88\"",
+        "sql": "CREATE POLICY \"onboarding_completion_select_4d10db88\" ON \"public\".\"onboarding_completions\" AS PERMISSIVE FOR SELECT TO PUBLIC USING ((\"scope\" = 'user' AND \"userId\" = NULLIF(current_setting('app.user_id', true), '')) OR (\"scope\" = 'household' AND \"householdId\" IS NOT NULL AND EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = onboarding_completions.\"householdId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"onboarding_completion_select_4d10db88\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "onboarding_completions",
+          "onboarding_completion_select_4d10db88"
+        ]
+      }
+    ]
+  }
+]

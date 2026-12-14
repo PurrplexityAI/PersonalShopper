@@ -34,9 +34,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'73481e1082b7d553fa38147bd64819ed6b28964936eee9c13958a334e3675beb'>;
+  StorageHashBase<'7ccf273233bf983744070bb5782d5a32fffa422307adb93f5b1a5a074610cfd3'>;
 export type ExecutionHash =
-  ExecutionHashBase<'981756d07a975da21151598bb97ffbd6202204b06c7f4f7f0fcfe06c8522f1c1'>;
+  ExecutionHashBase<'e87b286a4faefdd661e419ee6db56bab4b5a80134519031c597fd313e5a8a6c6'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -281,6 +281,15 @@ export type FieldOutputTypes = {
       readonly updatedBy: CodecTypes['pg/text@1']['output'];
       readonly userId: CodecTypes['pg/text@1']['output'];
     };
+    readonly OnboardingCompletion: {
+      readonly completedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly createdBy: CodecTypes['pg/text@1']['output'];
+      readonly householdId: CodecTypes['pg/uuid@1']['output'] | null;
+      readonly id: CodecTypes['pg/uuid@1']['output'];
+      readonly scope: CodecTypes['pg/text@1']['output'];
+      readonly screenId: CodecTypes['pg/text@1']['output'];
+      readonly userId: CodecTypes['pg/text@1']['output'] | null;
+    };
     readonly PantryItem: {
       readonly autoFrequency: CodecTypes['pg/bool@1']['output'];
       readonly category: CodecTypes['pg/text@1']['output'];
@@ -338,6 +347,15 @@ export type FieldInputTypes = {
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly updatedBy: CodecTypes['pg/text@1']['input'];
       readonly userId: CodecTypes['pg/text@1']['input'];
+    };
+    readonly OnboardingCompletion: {
+      readonly completedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly createdBy: CodecTypes['pg/text@1']['input'];
+      readonly householdId: CodecTypes['pg/uuid@1']['input'] | null;
+      readonly id: CodecTypes['pg/uuid@1']['input'];
+      readonly scope: CodecTypes['pg/text@1']['input'];
+      readonly screenId: CodecTypes['pg/text@1']['input'];
+      readonly userId: CodecTypes['pg/text@1']['input'] | null;
     };
     readonly PantryItem: {
       readonly autoFrequency: CodecTypes['pg/bool@1']['input'];
@@ -398,6 +416,15 @@ export type StorageColumnTypes = {
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly updatedBy: CodecTypes['pg/text@1']['output'];
     };
+    readonly onboarding_completions: {
+      readonly completedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly createdBy: CodecTypes['pg/text@1']['output'];
+      readonly householdId: CodecTypes['pg/uuid@1']['output'] | null;
+      readonly id: CodecTypes['pg/uuid@1']['output'];
+      readonly scope: CodecTypes['pg/text@1']['output'];
+      readonly screenId: CodecTypes['pg/text@1']['output'];
+      readonly userId: CodecTypes['pg/text@1']['output'] | null;
+    };
     readonly pantry_items: {
       readonly autoFrequency: CodecTypes['pg/bool@1']['output'];
       readonly category: CodecTypes['pg/text@1']['output'];
@@ -456,6 +483,15 @@ export type StorageColumnInputTypes = {
       readonly ownerId: CodecTypes['pg/text@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly updatedBy: CodecTypes['pg/text@1']['input'];
+    };
+    readonly onboarding_completions: {
+      readonly completedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly createdBy: CodecTypes['pg/text@1']['input'];
+      readonly householdId: CodecTypes['pg/uuid@1']['input'] | null;
+      readonly id: CodecTypes['pg/uuid@1']['input'];
+      readonly scope: CodecTypes['pg/text@1']['input'];
+      readonly screenId: CodecTypes['pg/text@1']['input'];
+      readonly userId: CodecTypes['pg/text@1']['input'] | null;
     };
     readonly pantry_items: {
       readonly autoFrequency: CodecTypes['pg/bool@1']['input'];
@@ -521,6 +557,17 @@ export namespace Models {
     invite: public_HouseholdInvite | null;
     readonly [RelationKeys]?: 'household' | 'invite';
   };
+  export type public_OnboardingCompletion = {
+    completedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    createdBy: CodecTypes['pg/text@1']['output'];
+    householdId: CodecTypes['pg/uuid@1']['output'] | null;
+    id: CodecTypes['pg/uuid@1']['output'];
+    scope: CodecTypes['pg/text@1']['output'];
+    screenId: CodecTypes['pg/text@1']['output'];
+    userId: CodecTypes['pg/text@1']['output'] | null;
+    household: public_Household | null;
+    readonly [RelationKeys]?: 'household';
+  };
   export type public_PantryItem = {
     autoFrequency: CodecTypes['pg/bool@1']['output'];
     category: CodecTypes['pg/text@1']['output'];
@@ -553,6 +600,7 @@ export declare const models: {
     Household: Models.public_Household;
     HouseholdInvite: Models.public_HouseholdInvite;
     HouseholdMember: Models.public_HouseholdMember;
+    OnboardingCompletion: Models.public_OnboardingCompletion;
     PantryItem: Models.public_PantryItem;
   };
 };
@@ -803,6 +851,79 @@ type ContractBase = Omit<
               indexes: readonly [];
               foreignKeys: readonly [];
             };
+            readonly onboarding_completions: {
+              columns: {
+                readonly completedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly createdBy: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly householdId: {
+                  readonly nativeType: 'uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                };
+                readonly id: {
+                  readonly nativeType: 'uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                };
+                readonly scope: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly screenId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly userId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                { readonly columns: readonly ['userId', 'screenId'] },
+                { readonly columns: readonly ['householdId', 'screenId'] },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'onboarding_completions_householdId_idx_fb33d798';
+                  readonly prefix: 'onboarding_completions_householdId_idx';
+                  readonly columns: readonly ['householdId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'onboarding_completions_userId_idx_a489d58a';
+                  readonly prefix: 'onboarding_completions_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'onboarding_completions';
+                    readonly columns: readonly ['householdId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'households';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly pantry_items: {
               columns: {
                 readonly autoFrequency: {
@@ -996,6 +1117,10 @@ type ContractBase = Omit<
     readonly households: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'Household';
+    };
+    readonly onboarding_completions: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'OnboardingCompletion';
     };
     readonly pantry_items: {
       readonly namespace: 'public' & NamespaceId;
@@ -1223,6 +1348,68 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly OnboardingCompletion: {
+            readonly fields: {
+              readonly completedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly createdBy: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly householdId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly scope: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly screenId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly household: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Household';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['householdId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'onboarding_completions';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly completedAt: { readonly column: 'completedAt' };
+                readonly createdBy: { readonly column: 'createdBy' };
+                readonly householdId: { readonly column: 'householdId' };
+                readonly id: { readonly column: 'id' };
+                readonly scope: { readonly column: 'scope' };
+                readonly screenId: { readonly column: 'screenId' };
+                readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
           readonly PantryItem: {
             readonly fields: {
               readonly autoFrequency: {
@@ -1421,6 +1608,14 @@ type ContractBase = Omit<
             readonly column: 'id';
             readonly namespace: 'public';
             readonly table: 'households';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly column: 'id';
+            readonly namespace: 'public';
+            readonly table: 'onboarding_completions';
           };
         },
         {

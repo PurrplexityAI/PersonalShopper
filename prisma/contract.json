@@ -16,6 +16,10 @@
       "model": "Household",
       "namespace": "public"
     },
+    "onboarding_completions": {
+      "model": "OnboardingCompletion",
+      "namespace": "public"
+    },
     "pantry_items": {
       "model": "PantryItem",
       "namespace": "public"
@@ -356,6 +360,104 @@
               },
               "namespaceId": "public",
               "table": "household_members"
+            }
+          },
+          "OnboardingCompletion": {
+            "fields": {
+              "completedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdBy": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "householdId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "scope": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "screenId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "household": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "householdId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Household",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "completedAt": {
+                  "column": "completedAt"
+                },
+                "createdBy": {
+                  "column": "createdBy"
+                },
+                "householdId": {
+                  "column": "householdId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "scope": {
+                  "column": "scope"
+                },
+                "screenId": {
+                  "column": "screenId"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "onboarding_completions"
             }
           },
           "PantryItem": {
@@ -744,6 +846,28 @@
               "tableName": "households",
               "using": "\"ownerId\" = NULLIF(current_setting('app.user_id', true), '')"
             },
+            "onboarding_completion_insert": {
+              "kind": "policy",
+              "name": "onboarding_completion_insert_9525d8d9",
+              "namespaceId": "public",
+              "operation": "insert",
+              "permissive": true,
+              "prefix": "onboarding_completion_insert",
+              "roles": [],
+              "tableName": "onboarding_completions",
+              "withCheck": "\"createdBy\" = NULLIF(current_setting('app.user_id', true), '') AND ((\"scope\" = 'user' AND \"userId\" = NULLIF(current_setting('app.user_id', true), '') AND \"householdId\" IS NULL) OR (\"scope\" = 'household' AND \"userId\" IS NULL AND \"householdId\" IS NOT NULL AND EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = onboarding_completions.\"householdId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))))"
+            },
+            "onboarding_completion_select": {
+              "kind": "policy",
+              "name": "onboarding_completion_select_4d10db88",
+              "namespaceId": "public",
+              "operation": "select",
+              "permissive": true,
+              "prefix": "onboarding_completion_select",
+              "roles": [],
+              "tableName": "onboarding_completions",
+              "using": "(\"scope\" = 'user' AND \"userId\" = NULLIF(current_setting('app.user_id', true), '')) OR (\"scope\" = 'household' AND \"householdId\" IS NOT NULL AND EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = onboarding_completions.\"householdId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), '')))"
+            },
             "pantry_item_household_member_all": {
               "kind": "policy",
               "name": "pantry_item_household_member_all_32351117",
@@ -772,6 +896,11 @@
               "kind": "rls",
               "namespaceId": "public",
               "tableName": "households"
+            },
+            "onboarding_completions": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "onboarding_completions"
             },
             "pantry_items": {
               "kind": "rls",
@@ -1063,6 +1192,105 @@
               },
               "uniques": []
             },
+            "onboarding_completions": {
+              "columns": {
+                "completedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "createdBy": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "householdId": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": false
+                },
+                "scope": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "screenId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "userId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "householdId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "onboarding_completions"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "households"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "householdId"
+                  ],
+                  "name": "onboarding_completions_householdId_idx_fb33d798",
+                  "prefix": "onboarding_completions_householdId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "onboarding_completions_userId_idx_a489d58a",
+                  "prefix": "onboarding_completions_userId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "userId",
+                    "screenId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "householdId",
+                    "screenId"
+                  ]
+                }
+              ]
+            },
             "pantry_items": {
               "columns": {
                 "autoFrequency": {
@@ -1264,10 +1492,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "73481e1082b7d553fa38147bd64819ed6b28964936eee9c13958a334e3675beb"
+    "storageHash": "7ccf273233bf983744070bb5782d5a32fffa422307adb93f5b1a5a074610cfd3"
   },
   "execution": {
-    "executionHash": "981756d07a975da21151598bb97ffbd6202204b06c7f4f7f0fcfe06c8522f1c1",
+    "executionHash": "e87b286a4faefdd661e419ee6db56bab4b5a80134519031c597fd313e5a8a6c6",
     "mutations": {
       "defaults": [
         {
@@ -1301,6 +1529,17 @@
             "column": "id",
             "namespace": "public",
             "table": "households"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "column": "id",
+            "namespace": "public",
+            "table": "onboarding_completions"
           }
         },
         {

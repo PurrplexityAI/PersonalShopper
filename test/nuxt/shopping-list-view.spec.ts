@@ -3,6 +3,7 @@ import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime";
 import { nextTick } from "vue";
 import ShoppingListView from "~~/app/components/ShoppingListView.vue";
 import { usePantryStore } from "~~/app/stores/pantry";
+import { ONBOARDING_LAST_CHECKED_KEY } from "~~/app/stores/onboarding";
 import type { PantryItem } from "~~/shared/types";
 
 describe("ShoppingListView component", () => {
@@ -125,6 +126,7 @@ describe("ShoppingListView component", () => {
     });
 
     it("auto-opens desktop suggestions drawer on first session entry when suggestions exist and labels it 'Do you need?'", async () => {
+      localStorage.setItem(ONBOARDING_LAST_CHECKED_KEY, String(Date.now()));
       const store = usePantryStore();
       const householdId = "00000000-0000-4000-8000-000000000001";
       store.setHouseholdId(householdId);

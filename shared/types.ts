@@ -101,3 +101,16 @@ export type InviteValidationDto =
   | {
       status: "not_found";
     };
+
+export type OnboardingScope = "user" | "household";
+
+export interface OnboardingCompletionDto {
+  screenId: string;
+  scope: OnboardingScope;
+  completedAt: string;
+}
+
+export interface CompleteOnboardingRequestDto {
+  screenId: string;
+  scope: OnboardingScope;
+}
