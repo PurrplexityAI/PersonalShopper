@@ -15,3 +15,7 @@ Following any code changes to this project, the agent must verify that all quali
 3. **Type Checks Must Pass**
    - Run: `npm run typecheck`
    - TypeScript compilation and type checks (`nuxt typecheck`) must pass with zero diagnostics or errors.
+
+## Project Notes
+
+- E2E tests (`npm run test`, i.e. `vitest run --project e2e`) require network access. The sandbox has no network, so they will hang and time out.
