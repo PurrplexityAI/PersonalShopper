@@ -8,7 +8,7 @@ describe("PantryItemCard component", () => {
   const baseItem: PantryItem = {
     id: "item-1",
     name: "Almond Milk",
-    category: "Dairy & Eggs",
+    aisle: "Milk, Butter & Eggs",
     inStock: true,
     quantity: 2,
     unit: "cartons",
@@ -42,21 +42,29 @@ describe("PantryItemCard component", () => {
     expect(store.editingItem?.id).toBe("item-1");
   });
 
-  it("renders category on its own line as text-sm muted text and not in a badge", async () => {
+  it("renders aisle on its own line as text-sm muted text and not in a badge", async () => {
     const wrapper = await mountSuspended(PantryItemCard, {
       props: { item: baseItem },
     });
 
-    // Category should be rendered as muted text with text-sm
-    const categoryEl = wrapper.find("p.text-muted");
-    expect(categoryEl.exists()).toBe(true);
-    expect(categoryEl.classes()).toContain("text-sm");
-    expect(categoryEl.text()).toBe("Dairy & Eggs");
+    // Aisle should be rendered as muted text with text-sm
+    const aisleEl = wrapper.find("p.text-muted");
+    expect(aisleEl.exists()).toBe(true);
+    expect(aisleEl.classes()).toContain("text-sm");
+    expect(aisleEl.text()).toBe("Milk, Butter & Eggs");
 
     // Must not be in a badge
     const badges = wrapper.findAllComponents({ name: "UBadge" });
-    const hasCategoryBadge = badges.some((b) => b.text().includes("Dairy & Eggs"));
-    expect(hasCategoryBadge).toBe(false);
+    const hasAisleBadge = badges.some((b) => b.text().includes("Milk, Butter & Eggs"));
+    expect(hasAisleBadge).toBe(false);
+  });
+
+  it("omits aisle element when aisle is null", async () => {
+    const wrapper = await mountSuspended(PantryItemCard, {
+      props: { item: { ...baseItem, aisle: null } },
+    });
+
+    expect(wrapper.find("p.text-muted").exists()).toBe(false);
   });
 
   it("does not render quantity in the component", async () => {

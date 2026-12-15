@@ -462,17 +462,17 @@
           },
           "PantryItem": {
             "fields": {
+              "aisle": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "autoFrequency": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/bool@1",
-                  "kind": "scalar"
-                }
-              },
-              "category": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
@@ -630,11 +630,11 @@
             },
             "storage": {
               "fields": {
+                "aisle": {
+                  "column": "aisle"
+                },
                 "autoFrequency": {
                   "column": "autoFrequency"
-                },
-                "category": {
-                  "column": "category"
                 },
                 "createdAt": {
                   "column": "createdAt"
@@ -1293,6 +1293,11 @@
             },
             "pantry_items": {
               "columns": {
+                "aisle": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
                 "autoFrequency": {
                   "codecId": "pg/bool@1",
                   "default": {
@@ -1300,15 +1305,6 @@
                     "value": true
                   },
                   "nativeType": "bool",
-                  "nullable": false
-                },
-                "category": {
-                  "codecId": "pg/text@1",
-                  "default": {
-                    "kind": "literal",
-                    "value": "General"
-                  },
-                  "nativeType": "text",
                   "nullable": false
                 },
                 "createdAt": {
@@ -1492,7 +1488,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "7ccf273233bf983744070bb5782d5a32fffa422307adb93f5b1a5a074610cfd3"
+    "storageHash": "cc8c8c10ce0241bd5dfec44327fc47307a402281da187a2d1e701de181946b90"
   },
   "execution": {
     "executionHash": "e87b286a4faefdd661e419ee6db56bab4b5a80134519031c597fd313e5a8a6c6",

@@ -9,6 +9,7 @@ import type {
   HouseholdSummary,
 } from "~~/shared/types";
 import { generateSuggestions, evaluateItemCadence } from "~~/app/utils/cadence";
+import { UK_SUPERMARKET_AISLES } from "~~/shared/aisles";
 import { calculateBurnRatio } from "~~/app/utils/frequency";
 import { soundEffects } from "~~/app/utils/audio";
 import { fireShoppingConfetti } from "~~/app/utils/confetti";
@@ -22,11 +23,11 @@ export const usePantryStore = defineStore("pantry", {
     householdId: null as string | null,
     isOwner: null as boolean | null,
     items: [] as PantryItem[],
-    categories: [] as string[],
+    aisles: [...UK_SUPERMARKET_AISLES] as string[],
     activeTab: "shopping" as ActiveTab | null,
     lastHouseholdTab: "shopping" as ActiveTab,
     searchQuery: "",
-    selectedCategory: null as string | null,
+    selectedAisle: null as string | null,
     stockFilter: "all" as StockFilter,
     isLoading: true,
     isRefreshing: false,
@@ -82,12 +83,12 @@ export const usePantryStore = defineStore("pantry", {
         if (state.searchQuery.trim()) {
           const q = state.searchQuery.toLowerCase();
           const matchName = item.name.toLowerCase().includes(q);
-          const matchCategory = item.category.toLowerCase().includes(q);
+          const matchAisle = item.aisle ? item.aisle.toLowerCase().includes(q) : false;
           const matchNotes = item.notes?.toLowerCase().includes(q);
-          if (!matchName && !matchCategory && !matchNotes) return false;
+          if (!matchName && !matchAisle && !matchNotes) return false;
         }
 
-        if (state.selectedCategory !== null && state.selectedCategory !== "All" && item.category !== state.selectedCategory) {
+        if (state.selectedAisle !== null && state.selectedAisle !== "All" && item.aisle !== state.selectedAisle) {
           return false;
         }
 
@@ -149,9 +150,9 @@ export const usePantryStore = defineStore("pantry", {
       this.householdId = null;
       this.isOwner = null;
       this.items = [];
-      this.categories = [];
+      this.aisles = [...UK_SUPERMARKET_AISLES];
       this.searchQuery = "";
-      this.selectedCategory = null;
+      this.selectedAisle = null;
       this.stockFilter = "all";
       this.isLoading = true;
       this.isRefreshing = false;
@@ -194,9 +195,9 @@ export const usePantryStore = defineStore("pantry", {
               )
             : Promise.resolve(null);
 
-        const [pantryRes, catRes, summaryRes] = await Promise.all([
+        const [pantryRes, aisleRes, summaryRes] = await Promise.all([
           $api<{ success: boolean; data: PantryItem[] }>(this.householdApi("/pantry")),
-          $api<{ success: boolean; data: string[] }>(this.householdApi("/pantry/categories")),
+          $api<{ success: boolean; data: string[] }>(this.householdApi("/pantry/aisles")),
           summaryPromise,
         ]);
 
@@ -208,8 +209,8 @@ export const usePantryStore = defineStore("pantry", {
           this.items = pantryRes.data;
           this.loadError = null;
         }
-        if (catRes && catRes.data) {
-          this.categories = catRes.data;
+        if (aisleRes && aisleRes.data) {
+          this.aisles = aisleRes.data;
         }
       } catch (err) {
         const errMsg = getErrorMessage(err);
@@ -312,7 +313,7 @@ export const usePantryStore = defineStore("pantry", {
     async addToShoppingList(payload: {
       nameOrId: string;
       quantity?: number;
-      category?: string;
+      aisle?: string | null;
       frequencyDays?: number;
       unit?: string;
     }): Promise<PantryItem | null> {

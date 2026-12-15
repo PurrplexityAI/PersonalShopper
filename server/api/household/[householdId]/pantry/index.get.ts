@@ -9,13 +9,13 @@ export default defineHouseholdApiHandler(async (event, { db }) => {
     items = items.filter(
       (item) =>
         item.name.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q) ||
+        (item.aisle && item.aisle.toLowerCase().includes(q)) ||
         (item.notes && item.notes.toLowerCase().includes(q))
     );
   }
 
-  if (query.category && typeof query.category === "string" && query.category !== "All") {
-    items = items.filter((item) => item.category === query.category);
+  if (query.aisle && typeof query.aisle === "string" && query.aisle !== "All") {
+    items = items.filter((item) => item.aisle === query.aisle);
   }
 
   if (query.status && typeof query.status === "string") {

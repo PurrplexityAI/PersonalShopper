@@ -1,13 +1,13 @@
 export default defineHouseholdApiHandler(async (event, { db }) => {
   const body = await readBody(event);
-  const { nameOrId, quantity, category, frequencyDays, unit } = body;
+  const { nameOrId, quantity, aisle, frequencyDays, unit } = body;
   if (!nameOrId || typeof nameOrId !== "string") {
     throw createError({ statusCode: 400, statusMessage: "nameOrId is required" });
   }
 
   const result = await db.pantryRepository.addToShoppingList(nameOrId, {
     quantity: Number(quantity) || 1,
-    category,
+    aisle,
     frequencyDays: Number(frequencyDays) || 7,
     unit,
   });

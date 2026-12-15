@@ -33,16 +33,16 @@ function handleStillHave(e: Event) {
 
 <template>
   <div class="py-3 px-3.5 border-b border-default flex items-center justify-between gap-3 bg-transparent">
-    <!-- Title, Category and reason/cadence on the left -->
+    <!-- Title, Aisle and reason/cadence on the left -->
     <div class="min-w-0 flex-1 flex flex-col gap-0.5">
       <span class="font-semibold text-highlighted text-base block truncate">
         {{ item.name }}
       </span>
 
       <p class="text-sm text-muted break-words flex items-center gap-1.5 flex-wrap">
-        <span>{{ item.category }}</span>
+        <span v-if="item.aisle">{{ item.aisle }}</span>
         <template v-if="reason">
-          <span>•</span>
+          <span v-if="item.aisle">•</span>
           <span
             :class="[
               urgency === 'critical'
@@ -56,7 +56,7 @@ function handleStillHave(e: Event) {
           </span>
         </template>
         <template v-else-if="item.frequencyLabel">
-          <span>•</span>
+          <span v-if="item.aisle">•</span>
           <span>{{ item.frequencyLabel }}</span>
         </template>
         <template v-if="item.notes">

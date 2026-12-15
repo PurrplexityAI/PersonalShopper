@@ -2,7 +2,7 @@ export interface PantryItem {
   id: string;
   householdId?: string;
   name: string; // Must be unique within household (case-insensitive)
-  category: string;
+  aisle: string | null;
   inStock: boolean;
   quantity: number;
   unit: string;
@@ -37,7 +37,7 @@ export type StockFilter = "all" | "in-stock" | "out-of-stock" | "due";
 
 export interface CreatePantryItemDto {
   name: string;
-  category?: string;
+  aisle?: string | null;
   inStock?: boolean;
   quantity?: number;
   unit?: string;
@@ -55,7 +55,7 @@ export type UpdatePantryItemDto = Partial<CreatePantryItemDto>;
 
 export interface AddToShoppingListDto {
   quantity?: number;
-  category?: string;
+  aisle?: string | null;
   frequencyDays?: number;
   unit?: string;
 }

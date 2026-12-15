@@ -8,7 +8,7 @@ describe("SuggestionListItem component", () => {
   const baseItem: PantryItem = {
     id: "sug-item-1",
     name: "Almond Flour",
-    category: "Pantry Staples",
+    aisle: "Home Baking & Sugar",
     inStock: false,
     quantity: 1,
     unit: "bag",
@@ -109,12 +109,29 @@ describe("SuggestionListItem component", () => {
     expect(store.isItemModalOpen).toBe(false);
   });
 
-  it("renders category, reason, and notes", async () => {
+  it("renders aisle, reason, and notes", async () => {
     const wrapper = await mountSuspended(SuggestionListItem, {
       props: { suggestion: baseSuggestion },
     });
 
-    expect(wrapper.text()).toContain("Pantry Staples");
+    expect(wrapper.text()).toContain("Home Baking & Sugar");
     expect(wrapper.text()).toContain("Cadence due today");
+    expect(wrapper.text()).toContain("Organic only");
+  });
+
+  it("renders reason and notes without leading separator when aisle is null", async () => {
+    const wrapper = await mountSuspended(SuggestionListItem, {
+      props: {
+        suggestion: {
+          ...baseSuggestion,
+          item: { ...baseItem, aisle: null, notes: undefined },
+        },
+      },
+    });
+
+    const subtitle = wrapper.find("p.text-muted");
+    expect(subtitle.exists()).toBe(true);
+    expect(subtitle.text()).toBe("Cadence due today");
+    expect(subtitle.text()).not.toContain("•");
   });
 });

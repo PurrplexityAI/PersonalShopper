@@ -1,0 +1,86 @@
+[
+  {
+    "id": "dropColumn.pantry_items.category",
+    "label": "Drop column \"category\" from \"pantry_items\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "category",
+        "table": "pantry_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"category\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "category"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"category\"",
+        "sql": "ALTER TABLE \"public\".\"pantry_items\" DROP COLUMN \"category\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"category\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "category"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.pantry_items.aisle",
+    "label": "Add column \"aisle\" to \"pantry_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "aisle",
+        "table": "pantry_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"aisle\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "aisle"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"aisle\"",
+        "sql": "ALTER TABLE \"public\".\"pantry_items\" ADD COLUMN \"aisle\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"aisle\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "pantry_items",
+          "aisle"
+        ]
+      }
+    ]
+  }
+]

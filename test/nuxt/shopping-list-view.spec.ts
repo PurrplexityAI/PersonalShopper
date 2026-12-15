@@ -11,7 +11,7 @@ describe("ShoppingListView component", () => {
   const item1: PantryItem = {
     id: "item-1",
     name: "Almond Butter",
-    category: "Pantry Staples",
+    aisle: "Jams, Honey & Spreads",
     inStock: false,
     quantity: 1,
     unit: "jar",
@@ -42,7 +42,7 @@ describe("ShoppingListView component", () => {
     await nextTick();
 
     expect(wrapper.text()).toContain("Almond Butter");
-    expect(wrapper.text()).toContain("Pantry Staples");
+    expect(wrapper.text()).toContain("Jams, Honey & Spreads");
     expect(wrapper.text()).toContain("• Crunchy only");
   });
 
@@ -136,7 +136,7 @@ describe("ShoppingListView component", () => {
         {
           id: "sug-item-auto",
           name: "Organic Milk",
-          category: "Dairy & Eggs",
+          aisle: "Milk, Butter & Eggs",
           inStock: false,
           quantity: 1,
           unit: "bottle",
@@ -197,7 +197,7 @@ describe("ShoppingListView component", () => {
       const testItem: PantryItem = {
         id: "pantry-item-sft",
         name: "Coffee Beans",
-        category: "Beverages",
+        aisle: "Tea, Coffee & Hot Drinks",
         inStock: true,
         quantity: 1,
         unit: "bag",

@@ -94,23 +94,6 @@ export function formatFrequencyLabel(item: {
   return `${prefix} ${label.toLowerCase()}`;
 }
 
-export function getCategoryColor(category: string): { bg: string; text: string; border: string } {
-  const colors: Record<string, { bg: string; text: string; border: string }> = {
-    "Dairy & Eggs": { bg: "bg-amber-50", text: "text-amber-700", border: "border-amber-200" },
-    "Produce": { bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200" },
-    "Bakery": { bg: "bg-orange-50", text: "text-orange-700", border: "border-orange-200" },
-    "Meat & Seafood": { bg: "bg-rose-50", text: "text-rose-700", border: "border-rose-200" },
-    "Pantry Staples": { bg: "bg-indigo-50", text: "text-indigo-700", border: "border-indigo-200" },
-    "Beverages": { bg: "bg-sky-50", text: "text-sky-700", border: "border-sky-200" },
-    "Snacks": { bg: "bg-purple-50", text: "text-purple-700", border: "border-purple-200" },
-    "Condiments & Spices": { bg: "bg-yellow-50", text: "text-yellow-700", border: "border-yellow-200" },
-    "Household": { bg: "bg-cyan-50", text: "text-cyan-700", border: "border-cyan-200" },
-    "Personal Care": { bg: "bg-pink-50", text: "text-pink-700", border: "border-pink-200" },
-  };
-
-  return colors[category] || { bg: "bg-slate-100", text: "text-slate-700", border: "border-slate-200" };
-}
-
 export function formatTimeRemaining(expiresAt: string, now: Date = new Date()): string {
   const targetMs = Date.parse(expiresAt);
   if (Number.isNaN(targetMs)) return "less than a minute";

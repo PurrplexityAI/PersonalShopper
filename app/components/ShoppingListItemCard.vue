@@ -37,13 +37,20 @@ function handleDelete(e: Event) {
 
 <template>
   <UCard :ui="{ body: 'p-3.5 sm:p-4' }">
-    <div class="flex items-start justify-between gap-3">
-      <div class="flex items-start gap-3 min-w-0 flex-1">
+    <div
+      class="flex justify-between gap-3"
+      :class="item.aisle || item.notes ? 'items-start' : 'items-center'"
+    >
+      <div
+        class="flex gap-3 min-w-0 flex-1"
+        :class="item.aisle || item.notes ? 'items-start' : 'items-center'"
+      >
         <!-- Checkbox: hover reveals tick without changing background or border color -->
         <button
           type="button"
-          class="w-8 h-8 rounded-full border border-primary flex items-center justify-center transition-opacity group/check shrink-0 cursor-pointer mt-2"
+          class="w-8 h-8 rounded-full border border-primary flex items-center justify-center transition-opacity group/check shrink-0 cursor-pointer"
           :class="[
+            item.aisle || item.notes ? 'mt-2' : '',
             checked
               ? 'bg-primary border-primary text-inverted'
               : 'text-primary'
@@ -62,7 +69,7 @@ function handleDelete(e: Event) {
           />
         </button>
 
-        <!-- Title, Category and optional Note -->
+        <!-- Title, optional Aisle and optional Note -->
         <div class="min-w-0 flex-1 flex flex-col gap-0.5">
           <button
             type="button"
@@ -72,17 +79,16 @@ function handleDelete(e: Event) {
             {{ item.name }}
           </button>
 
-          <p class="text-sm text-muted break-words">
-            <span>{{ item.category }}</span>
-            <template v-if="item.notes">
-              <span> • {{ item.notes }}</span>
-            </template>
+          <p v-if="item.aisle || item.notes" class="text-sm text-muted break-words">
+            <span v-if="item.aisle">{{ item.aisle }}</span>
+            <span v-if="item.aisle && item.notes"> • </span>
+            <span v-if="item.notes">{{ item.notes }}</span>
           </p>
         </div>
       </div>
 
       <!-- Delete Button (anchored at assumed minimum height vertical center) -->
-      <div v-if="!hideDelete" class="shrink-0 mt-2">
+      <div v-if="!hideDelete" class="shrink-0" :class="item.aisle || item.notes ? 'mt-2' : ''">
         <UButton
           color="neutral"
           variant="ghost"

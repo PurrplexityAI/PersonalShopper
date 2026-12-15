@@ -118,7 +118,7 @@ model PantryItem {
   id                      Uuid               @id @default(uuid())
   householdId             Uuid
   name                    String
-  category                String             @default("General")
+  aisle                   String?
   inStock                 Boolean            @default(true)
   quantity                Int                @default(1)
   unit                    String             @default("items")

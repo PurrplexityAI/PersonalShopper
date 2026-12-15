@@ -3,11 +3,13 @@ import { ref, computed, nextTick, watch, onMounted } from "vue";
 import { useFocus, useMediaQuery } from "@vueuse/core";
 import { usePantryStore } from "~~/app/stores/pantry";
 import { useOnboardingStore, shouldCheckOnboardingToday } from "~~/app/stores/onboarding";
+import type { DropdownMenuItem } from "@nuxt/ui";
 import type { PantryItem } from "~~/shared/types";
+import { UK_AISLE_GROUPS, UK_SUPERMARKET_AISLES } from "~~/shared/aisles";
 import { sortPantryItems, type PantrySortOption } from "~~/app/utils/sort";
 import { CADENCE_OPTIONS, sortSuggestionsSoonestFirst } from "~~/app/utils/cadence";
 import AppScreenHeader from "./AppScreenHeader.vue";
-import CategorySelect from "./CategorySelect.vue";
+import AisleSelect from "./AisleSelect.vue";
 import PantrySortSelect from "./PantrySortSelect.vue";
 import ShoppingListItemCard from "./ShoppingListItemCard.vue";
 import SuggestionListItem from "./SuggestionListItem.vue";
@@ -34,7 +36,7 @@ const anomalyExpectedDays = ref(7);
 const anomalyLastedDays = ref(7);
 const anomalyAdjustedDays = ref(7);
 
-const selectedCategory = ref<string | null>(null);
+const selectedAisle = ref<string | null>(null);
 const sortBy = ref<PantrySortOption>("alpha-asc");
 
 const orderedSuggestions = computed(() => {
@@ -116,8 +118,8 @@ async function handleNeedIt(item: PantryItem, isImperative = false) {
     if (!isImperative) {
       removingSuggestionIds.value.add(item.id);
     }
-    if (selectedCategory.value !== null && selectedCategory.value !== item.category) {
-      selectedCategory.value = null;
+    if (selectedAisle.value !== null && selectedAisle.value !== item.aisle) {
+      selectedAisle.value = null;
     }
     await store.updateItemDirect(item.id, {
       inShoppingList: true,
@@ -139,8 +141,8 @@ async function handleNeedIt(item: PantryItem, isImperative = false) {
     if (!isImperative) {
       removingSuggestionIds.value.add(item.id);
     }
-    if (selectedCategory.value !== null && selectedCategory.value !== item.category) {
-      selectedCategory.value = null;
+    if (selectedAisle.value !== null && selectedAisle.value !== item.aisle) {
+      selectedAisle.value = null;
     }
     await store.updateItemDirect(item.id, {
       inShoppingList: true,
@@ -213,8 +215,8 @@ async function handleAnomalySelect(option: 1 | 2) {
   const nowIso = new Date().toISOString();
 
   removingSuggestionIds.value.add(item.id);
-  if (initialAction === "need" && selectedCategory.value !== null && selectedCategory.value !== item.category) {
-    selectedCategory.value = null;
+  if (initialAction === "need" && selectedAisle.value !== null && selectedAisle.value !== item.aisle) {
+    selectedAisle.value = null;
   }
 
   if (aType === "high") {
@@ -342,7 +344,7 @@ onMounted(async () => {
 
 const filteredShoppingList = computed(() => {
   return store.shoppingList.filter((item) => {
-    if (selectedCategory.value !== null && item.category !== selectedCategory.value) {
+    if (selectedAisle.value !== null && item.aisle !== selectedAisle.value) {
       return false;
     }
     return true;
@@ -356,8 +358,8 @@ const displayedShoppingList = computed(() => {
 // Quick Add State
 const quickInput = ref("");
 
-const newCategory = ref("General");
-const hasChosenNewCategory = ref(false);
+const newAisle = ref<string | null>(null);
+const hasChosenNewAisle = ref(false);
 
 const newCadence = ref(30); // Default to Monthly (30d)
 const hasChosenNewCadence = ref(false);
@@ -397,33 +399,45 @@ watch(isMobileDrawerOpen, (isOpen) => {
   }
 });
 
-const availableCategories = computed(() => {
-  const defaultCats = [
-    "General",
-    "Produce",
-    "Dairy & Eggs",
-    "Bakery",
-    "Meat & Seafood",
-    "Pantry Staples",
-    "Beverages",
-    "Snacks",
-    "Household",
-    "Personal Care",
-  ];
-  return Array.from(new Set([...defaultCats, ...store.categories])).filter(Boolean);
+const availableAisles = computed(() => {
+  return store.aisles.length > 0 ? store.aisles : UK_SUPERMARKET_AISLES;
 });
 
-const categoryMenuItems = computed(() => [
-  availableCategories.value.map((cat) => ({
-    label: cat,
-    type: "checkbox" as const,
-    checked: newCategory.value === cat,
-    onSelect: () => {
-      newCategory.value = cat;
-      hasChosenNewCategory.value = true;
-    },
-  })),
-]);
+const aisleMenuItems = computed<DropdownMenuItem[][]>(() => {
+  const allowedSet = new Set(availableAisles.value);
+  const groups: DropdownMenuItem[][] = [
+    [
+      {
+        label: "(Not selected)",
+        type: "checkbox",
+        checked: newAisle.value === null,
+        onSelect: () => {
+          newAisle.value = null;
+          hasChosenNewAisle.value = false;
+        },
+      },
+    ],
+  ];
+
+  for (const group of UK_AISLE_GROUPS) {
+    const groupAisles = group.aisles.filter((a) => allowedSet.has(a));
+    if (groupAisles.length === 0) continue;
+    groups.push([
+      { label: group.label, type: "label" },
+      ...groupAisles.map((aisle) => ({
+        label: aisle,
+        type: "checkbox" as const,
+        checked: newAisle.value === aisle,
+        onSelect: () => {
+          newAisle.value = aisle;
+          hasChosenNewAisle.value = true;
+        },
+      })),
+    ]);
+  }
+
+  return groups;
+});
 
 const cadenceMenuItems = computed(() => [
   CADENCE_OPTIONS.map((opt) => ({
@@ -444,18 +458,18 @@ const selectedCadenceLabel = computed(() => {
 
 function resetInput() {
   quickInput.value = "";
-  newCategory.value = "General";
-  hasChosenNewCategory.value = false;
+  newAisle.value = null;
+  hasChosenNewAisle.value = false;
   newCadence.value = 30;
   hasChosenNewCadence.value = false;
   isMobileDrawerOpen.value = false;
 }
 
 function smoothScrollToItem(itemId: string) {
-  // If target item is in a category that's filtered out, clear filter so the card is rendered
+  // If target item is in an aisle that's filtered out, clear filter so the card is rendered
   const target = store.shoppingList.find((i) => i.id === itemId);
-  if (target && selectedCategory.value !== null && target.category !== selectedCategory.value) {
-    selectedCategory.value = null;
+  if (target && selectedAisle.value !== null && target.aisle !== selectedAisle.value) {
+    selectedAisle.value = null;
   }
 
   nextTick(() => {
@@ -472,8 +486,8 @@ function smoothScrollToItem(itemId: string) {
 
 async function selectItem(item: PantryItem, e?: Event) {
   e?.preventDefault();
-  if (selectedCategory.value !== null && selectedCategory.value !== item.category) {
-    selectedCategory.value = null;
+  if (selectedAisle.value !== null && selectedAisle.value !== item.aisle) {
+    selectedAisle.value = null;
   }
   if (item.inShoppingList) {
     smoothScrollToItem(item.id);
@@ -513,8 +527,8 @@ async function handleSubmitInput() {
     (i) => i.name.toLowerCase() === trimmed.toLowerCase()
   );
   if (existingOnShoppingList) {
-    if (selectedCategory.value !== null && selectedCategory.value !== existingOnShoppingList.category) {
-      selectedCategory.value = null;
+    if (selectedAisle.value !== null && selectedAisle.value !== existingOnShoppingList.aisle) {
+      selectedAisle.value = null;
     }
     smoothScrollToItem(existingOnShoppingList.id);
     resetInput();
@@ -527,8 +541,8 @@ async function handleSubmitInput() {
     (i) => i.name.toLowerCase() === trimmed.toLowerCase()
   );
   if (existingInPantry) {
-    if (selectedCategory.value !== null && selectedCategory.value !== existingInPantry.category) {
-      selectedCategory.value = null;
+    if (selectedAisle.value !== null && selectedAisle.value !== existingInPantry.aisle) {
+      selectedAisle.value = null;
     }
     await handleNeedIt(existingInPantry, true);
     resetInput();
@@ -539,13 +553,13 @@ async function handleSubmitInput() {
   }
 
   // 3. Brand new item -> create in pantry & add to shopping list
-  if (selectedCategory.value !== null && selectedCategory.value !== newCategory.value) {
-    selectedCategory.value = null;
+  if (selectedAisle.value !== null && selectedAisle.value !== newAisle.value) {
+    selectedAisle.value = null;
   }
   const added = await store.addToShoppingList({
     nameOrId: trimmed,
     quantity: 1,
-    category: newCategory.value,
+    aisle: newAisle.value,
     frequencyDays: newCadence.value,
   });
   if (added) {
@@ -575,7 +589,7 @@ const purchasedItems = computed<PantryItem[]>(() => {
       return {
         id: s.id,
         name: s.name,
-        category: "Other",
+        aisle: null,
         inStock: true,
         quantity: 1,
         unit: "item",
@@ -619,13 +633,13 @@ watch(
     <!-- Scrollable List Area (Full-width on desktop so scrollbar stays at viewport edge) -->
     <div class="space-y-4 pb-36 sm:pb-6 sm:flex-1 sm:min-h-0 sm:overflow-y-auto sm:[scrollbar-gutter:stable]">
       <div class="sm:max-w-5xl sm:w-full sm:mx-auto sm:px-4 space-y-4">
-        <!-- Screen Header Component (Desktop Category & Sort in Actions Slot) -->
+        <!-- Screen Header Component (Desktop Aisle & Sort in Actions Slot) -->
     <div class="space-y-4">
       <AppScreenHeader title="Shopping list">
         <template #actions>
           <div class="hidden sm:flex items-center gap-2">
-            <CategorySelect
-              v-model="selectedCategory"
+            <AisleSelect
+              v-model="selectedAisle"
               class="w-48"
             />
             <PantrySortSelect
@@ -646,10 +660,10 @@ watch(
         </template>
       </AppScreenHeader>
 
-      <!-- Mobile Category & Sort Beneath Title -->
+      <!-- Mobile Aisle & Sort Beneath Title -->
       <div class="sm:hidden flex items-center gap-2 w-full min-w-0">
-        <CategorySelect
-          v-model="selectedCategory"
+        <AisleSelect
+          v-model="selectedAisle"
           class="flex-1 min-w-0"
         />
         <PantrySortSelect
@@ -688,7 +702,7 @@ watch(
         </UButton>
       </div>
 
-      <!-- Empty State: Filtered Category has No Items -->
+      <!-- Empty State: Filtered Aisle has No Items -->
       <div
         v-else-if="displayedShoppingList.length === 0"
         class="bg-default rounded-2xl border border-default p-8 text-center space-y-3"
@@ -697,18 +711,18 @@ watch(
           <UIcon name="i-lucide-tag" class="w-6 h-6" />
         </div>
         <div>
-          <h3 class="font-bold text-highlighted">No shopping items in "{{ selectedCategory }}"</h3>
+          <h3 class="font-bold text-highlighted">No shopping items in "{{ selectedAisle }}"</h3>
           <p class="text-muted mt-1">
-            You have items on your shopping list, but none match this category filter.
+            You have items on your shopping list, but none match this aisle filter.
           </p>
         </div>
         <UButton
           color="primary"
           variant="subtle"
           size="md"
-          @click="selectedCategory = null"
+          @click="selectedAisle = null"
         >
-          Show All Categories
+          Show All Aisles
         </UButton>
       </div>
 
@@ -810,15 +824,15 @@ watch(
 
           <!-- Action buttons inline inside container, respecting text area -->
           <div v-if="quickInput.trim().length > 0" class="flex items-center gap-1.5 shrink-0 pe-2">
-            <!-- Category Dropdown Button -->
-            <UDropdownMenu :items="categoryMenuItems">
+            <!-- Aisle Dropdown Button -->
+            <UDropdownMenu :items="aisleMenuItems">
               <UButton
                 color="neutral"
                 variant="subtle"
                 size="xs"
                 icon="i-lucide-tag"
-                :label="hasChosenNewCategory ? newCategory : undefined"
-                title="Category"
+                :label="hasChosenNewAisle && newAisle ? newAisle : undefined"
+                title="Aisle"
               />
             </UDropdownMenu>
 
@@ -914,16 +928,16 @@ watch(
             />
           </div>
 
-          <!-- Category and Frequency Buttons on their own row beneath input -->
+          <!-- Aisle and Frequency Buttons on their own row beneath input -->
           <div class="flex items-center gap-2">
-            <!-- Category Button with initial 'Category' label -->
-            <UDropdownMenu :items="categoryMenuItems">
+            <!-- Aisle Button with initial 'Aisle' label -->
+            <UDropdownMenu :items="aisleMenuItems">
               <UButton
                 color="neutral"
                 variant="outline"
                 size="sm"
                 icon="i-lucide-tag"
-                :label="hasChosenNewCategory ? newCategory : 'Category'"
+                :label="hasChosenNewAisle && newAisle ? newAisle : 'Aisle'"
               />
             </UDropdownMenu>
 

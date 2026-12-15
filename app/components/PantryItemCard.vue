@@ -91,8 +91,8 @@ const frequencyFormatted = computed(() => formatFrequencyLabel(props.item));
             {{ item.name }}
           </button>
 
-          <p class="text-sm text-muted truncate">
-            {{ item.category }}
+          <p v-if="item.aisle" class="text-sm text-muted truncate">
+            {{ item.aisle }}
           </p>
 
           <div class="flex items-center gap-2">

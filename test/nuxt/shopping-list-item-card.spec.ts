@@ -8,7 +8,7 @@ describe("ShoppingListItemCard component", () => {
   const baseItem: PantryItem = {
     id: "shop-item-1",
     name: "Oat Milk",
-    category: "Dairy & Eggs",
+    aisle: "Milk, Butter & Eggs",
     inStock: false,
     quantity: 1,
     unit: "cartons",
@@ -54,33 +54,62 @@ describe("ShoppingListItemCard component", () => {
     expect(store.editingItem?.id).toBe("shop-item-1");
   });
 
-  it("renders category as muted text-sm and appends note with • separator", async () => {
+  it("renders aisle as muted text-sm and appends note with • separator", async () => {
     const wrapper = await mountSuspended(ShoppingListItemCard, {
       props: { item: baseItem },
     });
 
-    const categoryPara = wrapper.find("p.text-muted");
-    expect(categoryPara.exists()).toBe(true);
-    expect(categoryPara.classes()).toContain("text-sm");
-    expect(categoryPara.text()).toContain("Dairy & Eggs");
-    expect(categoryPara.text()).toContain("• Barista edition");
+    const aislePara = wrapper.find("p.text-muted");
+    expect(aislePara.exists()).toBe(true);
+    expect(aislePara.classes()).toContain("text-sm");
+    expect(aislePara.text()).toContain("Milk, Butter & Eggs");
+    expect(aislePara.text()).toContain("• Barista edition");
 
-    // Must not put category in a badge
+    // Must not put aisle in a badge
     const badges = wrapper.findAllComponents({ name: "UBadge" });
     expect(badges.length).toBe(0);
   });
 
-  it("renders category without separator when note is absent", async () => {
+  it("renders aisle without separator when note is absent", async () => {
     const wrapper = await mountSuspended(ShoppingListItemCard, {
       props: {
         item: { ...baseItem, notes: undefined },
       },
     });
 
-    const categoryPara = wrapper.find("p.text-muted");
-    expect(categoryPara.exists()).toBe(true);
-    expect(categoryPara.text()).toBe("Dairy & Eggs");
-    expect(categoryPara.text()).not.toContain("•");
+    const aislePara = wrapper.find("p.text-muted");
+    expect(aislePara.exists()).toBe(true);
+    expect(aislePara.text()).toBe("Milk, Butter & Eggs");
+    expect(aislePara.text()).not.toContain("•");
+  });
+
+  it("renders note without separator when aisle is null", async () => {
+    const wrapper = await mountSuspended(ShoppingListItemCard, {
+      props: {
+        item: { ...baseItem, aisle: null },
+      },
+    });
+
+    const subtitlePara = wrapper.find("p.text-muted");
+    expect(subtitlePara.exists()).toBe(true);
+    expect(subtitlePara.text()).toBe("Barista edition");
+    expect(subtitlePara.text()).not.toContain("•");
+  });
+
+  it("omits label and vertically centers item name with tick box when neither aisle nor note is present", async () => {
+    const wrapper = await mountSuspended(ShoppingListItemCard, {
+      props: {
+        item: { ...baseItem, aisle: null, notes: undefined },
+      },
+    });
+
+    expect(wrapper.find("p.text-muted").exists()).toBe(false);
+    const outerRow = wrapper.find(".flex.justify-between");
+    expect(outerRow.classes()).toContain("items-center");
+    expect(outerRow.classes()).not.toContain("items-start");
+
+    const checkboxBtn = wrapper.find("button[aria-label='Tick off']");
+    expect(checkboxBtn.classes()).not.toContain("mt-2");
   });
 
   it("does not render a quantity stepper or quantity input", async () => {

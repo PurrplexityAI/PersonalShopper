@@ -15,7 +15,7 @@ describe("Pinia Pantry Store", () => {
     expect(store.items).toEqual([]);
     expect(store.activeTab).toBe("shopping");
     expect(store.searchQuery).toBe("");
-    expect(store.selectedCategory).toBeNull();
+    expect(store.selectedAisle).toBeNull();
     expect(store.stockFilter).toBe("all");
     expect(store.shoppingList).toEqual([]);
     expect(store.suggestions).toEqual([]);
@@ -27,7 +27,7 @@ describe("Pinia Pantry Store", () => {
     const item1: PantryItem = {
       id: "1",
       name: "Oat Milk",
-      category: "Dairy & Eggs",
+      aisle: "Milk, Butter & Eggs",
       inStock: true,
       quantity: 2,
       unit: "cartons",
@@ -47,7 +47,7 @@ describe("Pinia Pantry Store", () => {
     const item2: PantryItem = {
       id: "2",
       name: "Apples",
-      category: "Produce",
+      aisle: "Fruit & Vegetables",
       inStock: false,
       quantity: 0,
       unit: "bag",
@@ -76,14 +76,14 @@ describe("Pinia Pantry Store", () => {
     expect(store.suggestions[0].item.id).toBe("2");
   });
 
-  it("filters items properly based on search query, category, and status", () => {
+  it("filters items properly based on search query, aisle, and status", () => {
     const store = usePantryStore();
 
     store.items = [
       {
         id: "1",
         name: "Whole Grain Sourdough",
-        category: "Bakery",
+        aisle: "Bread & Rolls",
         inStock: true,
         quantity: 1,
         unit: "loaf",
@@ -103,7 +103,7 @@ describe("Pinia Pantry Store", () => {
       {
         id: "2",
         name: "Whole Milk",
-        category: "Dairy & Eggs",
+        aisle: "Milk, Butter & Eggs",
         inStock: false,
         quantity: 0,
         unit: "bottle",
@@ -126,14 +126,14 @@ describe("Pinia Pantry Store", () => {
     expect(store.filteredItems.length).toBe(1);
     expect(store.filteredItems[0].name).toBe("Whole Grain Sourdough");
 
-    // Filter by category
+    // Filter by aisle
     store.searchQuery = "";
-    store.selectedCategory = "Dairy & Eggs";
+    store.selectedAisle = "Milk, Butter & Eggs";
     expect(store.filteredItems.length).toBe(1);
     expect(store.filteredItems[0].name).toBe("Whole Milk");
 
     // Filter by stock status
-    store.selectedCategory = null;
+    store.selectedAisle = null;
     store.stockFilter = "out-of-stock";
     expect(store.filteredItems.length).toBe(1);
     expect(store.filteredItems[0].name).toBe("Whole Milk");
@@ -153,7 +153,7 @@ describe("Pinia Pantry Store", () => {
     const mockItem: PantryItem = {
       id: "item-123",
       name: "Honey",
-      category: "Pantry Staples",
+      aisle: "Jams, Honey & Spreads",
       inStock: true,
       quantity: 1,
       unit: "jar",
@@ -184,7 +184,7 @@ describe("Pinia Pantry Store", () => {
     const item: PantryItem = {
       id: "stock-1",
       name: "Eggs",
-      category: "Dairy & Eggs",
+      aisle: "Milk, Butter & Eggs",
       inStock: true,
       quantity: 12,
       unit: "pack",
@@ -240,7 +240,7 @@ describe("Pinia Pantry Store", () => {
     const item1: PantryItem = {
       id: "item-1",
       name: "Milk",
-      category: "Dairy",
+      aisle: "Milk, Butter & Eggs",
       inStock: false,
       quantity: 1,
       unit: "bottle",
@@ -260,7 +260,7 @@ describe("Pinia Pantry Store", () => {
     const item2: PantryItem = {
       id: "item-2",
       name: "Bread",
-      category: "Bakery",
+      aisle: "Bread & Rolls",
       inStock: false,
       quantity: 1,
       unit: "loaf",
@@ -315,7 +315,7 @@ describe("Pinia Pantry Store", () => {
     const item1: PantryItem = {
       id: "item-1",
       name: "Milk",
-      category: "Dairy",
+      aisle: "Milk, Butter & Eggs",
       inStock: true,
       quantity: 1,
       unit: "bottle",
@@ -363,7 +363,7 @@ describe("Pinia Pantry Store", () => {
     const item: PantryItem = {
       id: "item-orig",
       name: "Apples",
-      category: "Produce",
+      aisle: "Fruit & Vegetables",
       inStock: false,
       quantity: 1,
       unit: "bag",
@@ -402,7 +402,7 @@ describe("Pinia Pantry Store", () => {
     const item: PantryItem = {
       id: "pantry-imperative-item",
       name: "Olive Oil",
-      category: "Pantry Staples",
+      aisle: "Oils, Vinegars & Dressings",
       inStock: true,
       quantity: 1,
       unit: "bottle",

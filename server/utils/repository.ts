@@ -10,7 +10,7 @@ export interface PantryRepository {
   getAll(): Promise<PantryItem[]>;
   getById(id: string): Promise<PantryItem | null>;
   findByName(name: string): Promise<PantryItem | null>;
-  getCategories(): Promise<string[]>;
+  getAisles(): Promise<string[]>;
   create(data: CreatePantryItemDto): Promise<PantryItem>;
   update(id: string, updates: UpdatePantryItemDto): Promise<PantryItem>;
   delete(id: string): Promise<boolean>;

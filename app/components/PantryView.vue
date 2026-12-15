@@ -4,7 +4,7 @@ import { useScroll } from "@vueuse/core";
 import { usePantryStore } from "~~/app/stores/pantry";
 import { sortPantryItems, type PantrySortOption } from "~~/app/utils/sort";
 import AppScreenHeader from "./AppScreenHeader.vue";
-import CategorySelect from "./CategorySelect.vue";
+import AisleSelect from "./AisleSelect.vue";
 import PantrySortSelect from "./PantrySortSelect.vue";
 import PantryItemCard from "./PantryItemCard.vue";
 
@@ -19,7 +19,7 @@ const displayedItems = computed(() => {
 const isFilterActive = computed(() => {
   return (
     store.searchQuery.trim() !== "" ||
-    (store.selectedCategory !== null && store.selectedCategory !== "All") ||
+    (store.selectedAisle !== null && store.selectedAisle !== "All") ||
     store.stockFilter !== "all" ||
     sortBy.value !== "alpha-asc"
   );
@@ -66,7 +66,7 @@ watch(
   [
     () => store.searchQuery,
     () => store.stockFilter,
-    () => store.selectedCategory,
+    () => store.selectedAisle,
     () => sortBy.value,
   ],
   () => {
@@ -76,7 +76,7 @@ watch(
 
 function resetFilters() {
   store.searchQuery = "";
-  store.selectedCategory = null;
+  store.selectedAisle = null;
   store.stockFilter = "all";
   sortBy.value = "alpha-asc";
   resetViewportToTop();
@@ -137,7 +137,7 @@ function scrollToItems() {
           <UInput
             v-model="store.searchQuery"
             icon="i-lucide-search"
-            placeholder="Search pantry by name, category..."
+            placeholder="Search pantry by name, aisle..."
             class="flex-1"
             size="md"
             @keydown.enter.prevent="scrollToItems"
@@ -167,7 +167,7 @@ function scrollToItems() {
           />
         </div>
 
-        <!-- Filter Tabs, Categories and Sort -->
+        <!-- Filter Tabs, Aisles and Sort -->
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <!-- Stock Filter Pills (sentence-case, no icon on Due for restock) -->
           <div class="grid grid-cols-4 items-stretch gap-1.5 sm:flex sm:items-center sm:gap-2 shrink-0">
@@ -209,10 +209,10 @@ function scrollToItems() {
             </UButton>
           </div>
 
-          <!-- Category & Sort Selects -->
+          <!-- Aisle & Sort Selects -->
           <div class="flex items-center gap-2 w-full lg:w-auto min-w-0 justify-start lg:justify-end">
-            <CategorySelect
-              v-model="store.selectedCategory"
+            <AisleSelect
+              v-model="store.selectedAisle"
               class="flex-1 min-w-0 sm:flex-none sm:w-48"
             />
             <PantrySortSelect
@@ -252,7 +252,7 @@ function scrollToItems() {
         <div>
           <h3 class="font-bold text-highlighted">No items match your filter</h3>
           <p class="text-muted mt-1">
-            {{ store.searchQuery ? `No items matching "${store.searchQuery}"` : 'Try changing your category or stock filter.' }}
+            {{ store.searchQuery ? `No items matching "${store.searchQuery}"` : 'Try changing your aisle or stock filter.' }}
           </p>
         </div>
         <UButton

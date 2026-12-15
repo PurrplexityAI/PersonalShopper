@@ -1,24 +1,66 @@
 import { describe, it, expect, vi } from "vitest";
+import { nextTick } from "vue";
 import { mountSuspended } from "@nuxt/test-utils/runtime";
-import CategorySelect from "~~/app/components/CategorySelect.vue";
+import AisleSelect from "~~/app/components/AisleSelect.vue";
 import PantrySortSelect from "~~/app/components/PantrySortSelect.vue";
+import ItemModal from "~~/app/components/ItemModal.vue";
 
-describe("CategorySelect component", () => {
-  it("renders with default All categories and custom categories", async () => {
-    const wrapper = await mountSuspended(CategorySelect, {
+describe("AisleSelect component", () => {
+  it("renders with default All aisles and grouped UK aisles", async () => {
+    const wrapper = await mountSuspended(AisleSelect, {
       props: {
-        categories: ["Produce", "Bakery"],
+        aisles: ["Fruit & Vegetables", "Bread & Rolls"],
       },
     });
 
     expect(wrapper.exists()).toBe(true);
     const trigger = wrapper.find("button");
     expect(trigger.exists()).toBe(true);
-    expect(wrapper.text()).toContain("All categories");
+    expect(wrapper.text()).toContain("All aisles");
+
+    const selectMenu = wrapper.findComponent({ name: "USelectMenu" });
+    expect(selectMenu.exists()).toBe(true);
+    const groups = selectMenu.props("items") as Array<Array<{ type?: string; label?: string; value?: string | null }>>;
+    expect(groups[0]).toEqual([{ label: "All aisles", value: null }]);
+    expect(groups[1]).toEqual([
+      { type: "label", label: "Fresh Food" },
+      { label: "Fruit & Vegetables", value: "Fruit & Vegetables" },
+    ]);
+    expect(groups[2]).toEqual([
+      { type: "label", label: "Bakery" },
+      { label: "Bread & Rolls", value: "Bread & Rolls" },
+    ]);
+  });
+
+  it("hides group headings without matching aisles when searching", async () => {
+    const wrapper = await mountSuspended(AisleSelect, {
+      props: {
+        aisles: ["Fruit & Vegetables", "Bread & Rolls"],
+      },
+    });
+
+    const trigger = wrapper.find("button");
+    await trigger.trigger("click");
+    await nextTick();
+
+    const searchInput = document.body.querySelector<HTMLInputElement>("input");
+    expect(searchInput).not.toBeNull();
+    if (searchInput) {
+      searchInput.value = "Bread";
+      searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+      await nextTick();
+    }
+
+    const listboxText = document.body.querySelector("[role='listbox']")?.textContent || "";
+    expect(listboxText).toContain("Bakery");
+    expect(listboxText).toContain("Bread & Rolls");
+    expect(listboxText).not.toContain("Fresh Food");
+    expect(listboxText).not.toContain("Fruit & Vegetables");
+    wrapper.unmount();
   });
 
   it("allows custom variant and icon", async () => {
-    const wrapper = await mountSuspended(CategorySelect, {
+    const wrapper = await mountSuspended(AisleSelect, {
       props: {
         variant: "outline",
         icon: "i-lucide-filter",
@@ -27,6 +69,34 @@ describe("CategorySelect component", () => {
 
     const trigger = wrapper.find("button");
     expect(trigger.exists()).toBe(true);
+  });
+});
+
+describe("ItemModal component", () => {
+  it("defaults aisle to (Not selected), removes custom aisle option, and uses updated notes placeholder", async () => {
+    const store = usePantryStore();
+    store.openAddItemModal();
+
+    const wrapper = await mountSuspended(ItemModal);
+    await nextTick();
+
+    const selectMenu = wrapper.findComponent({ name: "USelectMenu" });
+    expect(selectMenu.exists()).toBe(true);
+    expect(selectMenu.props("modelValue")).toBeNull();
+    const groups = selectMenu.props("items") as Array<Array<{ type?: string; label?: string; value?: string | null }>>;
+    expect(groups[0]).toEqual([{ label: "(Not selected)", value: null }]);
+    const flatItems = groups.flat();
+    expect(flatItems.some((i) => i.value === "__custom__")).toBe(false);
+    expect(flatItems.some((i) => i.value === "General")).toBe(false);
+
+    const drawer = wrapper.findComponent({ name: "UDrawer" });
+    expect(drawer.exists()).toBe(true);
+    expect(document.body.textContent).toContain("Aisle");
+    expect(document.body.textContent).not.toContain("Enter new category name");
+
+    const notesInput = document.body.querySelector("input[placeholder='e.g. Brand preference']");
+    expect(notesInput).not.toBeNull();
+    wrapper.unmount();
   });
 });
 
@@ -75,7 +145,7 @@ describe("PantryView component", () => {
       {
         id: "p1",
         name: "Olive Oil",
-        category: "Pantry Staples",
+        aisle: "Oils, Vinegars & Dressings",
         inStock: true,
         quantity: 1,
         unit: "bottle",
@@ -96,7 +166,7 @@ describe("PantryView component", () => {
     const wrapper = await mountSuspended((await import("~~/app/components/PantryView.vue")).default);
     expect(wrapper.exists()).toBe(true);
     expect(wrapper.text()).toContain("Olive Oil");
-    expect(wrapper.text()).toContain("Pantry Staples");
+    expect(wrapper.text()).toContain("Oils, Vinegars & Dressings");
     expect(wrapper.findComponent({ name: "PantryItemCard" }).exists()).toBe(true);
 
     // Verify sentence-cased status filter buttons

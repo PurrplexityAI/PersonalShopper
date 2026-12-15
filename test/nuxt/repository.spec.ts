@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { PrismaPantryRepository, type PantryItemRow } from "~~/server/utils/prismaRepository";
 import { createMockContext, type MockContext } from "../context";
 import type { DbClient } from "~~/server/utils/prismaClient";
+import { UK_SUPERMARKET_AISLES } from "~~/shared/aisles";
 
 describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => {
   let mockCtx: MockContext;
@@ -36,7 +37,7 @@ describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => 
     const mockCreated: PantryItemRow = {
       id: itemUuid1,
       name: "Organic Sourdough Bread",
-      category: "Bakery",
+      aisle: "Bread & Rolls",
       inStock: true,
       quantity: 1,
       unit: "loaf",
@@ -60,7 +61,7 @@ describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => 
 
     const item1 = await repo.create({
       name: "Organic Sourdough Bread",
-      category: "Bakery",
+      aisle: "Bread & Rolls",
       inStock: true,
       quantity: 1,
       unit: "loaf",
@@ -92,7 +93,7 @@ describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => 
     await expect(
       repo.create({
         name: "organic sourdough bread",
-        category: "Bakery",
+        aisle: "Bread & Rolls",
       })
     ).rejects.toThrow(/already exists/i);
   });
@@ -107,7 +108,7 @@ describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => 
     const mockCreated: PantryItemRow = {
       id: itemUuid2,
       name: "Fresh Basil",
-      category: "Produce",
+      aisle: "Salad & Fresh Herbs",
       inStock: false,
       quantity: 0,
       unit: "items",
@@ -124,7 +125,7 @@ describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => 
     mockCtx.db.orm.public.PantryItem.create.mockResolvedValue(mockCreated as unknown as never);
 
     const result = await repo.addToShoppingList("Fresh Basil", {
-      category: "Produce",
+      aisle: "Salad & Fresh Herbs",
       quantity: 2,
       frequencyDays: 14,
     });
@@ -145,7 +146,7 @@ describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => 
     const existing: PantryItemRow = {
       id: itemUuid3,
       name: "Ground Coffee",
-      category: "Beverages",
+      aisle: "Tea, Coffee & Hot Drinks",
       inStock: true,
       quantity: 1,
       unit: "items",
@@ -183,7 +184,7 @@ describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => 
     const existing: PantryItemRow = {
       id: itemUuid4,
       name: "Whole Milk",
-      category: "Dairy & Eggs",
+      aisle: "Milk, Butter & Eggs",
       inStock: false,
       quantity: 0,
       unit: "bottle",
@@ -227,7 +228,7 @@ describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => 
     const existing: PantryItemRow = {
       id: itemUuid5,
       name: "Avocados",
-      category: "Produce",
+      aisle: "Fruit & Vegetables",
       inStock: false,
       quantity: 0,
       unit: "items",
@@ -262,7 +263,7 @@ describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => 
     const existing: PantryItemRow = {
       id: itemUuid6,
       name: "Butter",
-      category: "Dairy & Eggs",
+      aisle: "Milk, Butter & Eggs",
       inStock: true,
       quantity: 1,
       unit: "block",
@@ -295,7 +296,7 @@ describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => 
     const existing: PantryItemRow = {
       id: itemUuid7,
       name: "Paper Towels",
-      category: "Household",
+      aisle: "Toilet Roll, Kitchen Towel & Tissues",
       inStock: true,
       quantity: 1,
       unit: "pack",
@@ -355,6 +356,42 @@ describe("PrismaPantryRepository (Unit Tests with Mocked Prisma Client)", () => 
     await expect(repo.getById("not-a-uuid")).resolves.toBeNull();
     await repo.markSuggested(["not-a-uuid"]);
     expect(whereMock).not.toHaveBeenCalled();
+  });
+
+  it("returns UK supermarket aisles from getAisles and defaults created aisle to null", async () => {
+    const aisles = await repo.getAisles();
+    expect(aisles).toEqual([...UK_SUPERMARKET_AISLES]);
+    expect(aisles).not.toContain("General");
+
+    const mockCreated: PantryItemRow = {
+      id: itemUuid1,
+      name: "Mystery Item",
+      aisle: null,
+      inStock: true,
+      quantity: 1,
+      unit: "items",
+      frequencyDays: 7,
+      frequencyLabel: "Weekly (7d)",
+      lastPurchasedAt: null,
+      nextDueDate: null,
+      inShoppingList: false,
+      shoppingListQuantity: 1,
+      notes: null,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    mockCtx.db.orm.public.PantryItem.where = vi.fn().mockReturnValue({
+      first: vi.fn().mockResolvedValue(null),
+    }) as unknown as never;
+    mockCtx.db.orm.public.PantryItem.create.mockResolvedValue(mockCreated as unknown as never);
+
+    const created = await repo.create({ name: "Mystery Item" });
+    expect(created.aisle).toBeNull();
+    expect(mockCtx.db.orm.public.PantryItem.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        aisle: null,
+      })
+    );
   });
 });
 

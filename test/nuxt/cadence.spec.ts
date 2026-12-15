@@ -39,7 +39,7 @@ describe("Cadence Calculation Engine", () => {
     const mockItem: PantryItem = {
       id: "test-item-1",
       name: "Organic Milk",
-      category: "Dairy & Eggs",
+      aisle: "Milk, Butter & Eggs",
       inStock: true,
       quantity: 1,
       unit: "bottle",
@@ -86,7 +86,7 @@ describe("Cadence Calculation Engine", () => {
     const item1: PantryItem = {
       id: "i1",
       name: "Item 1 (In Stock, Due Today)",
-      category: "General",
+      aisle: null,
       inStock: true,
       quantity: 1,
       unit: "items",
@@ -106,7 +106,7 @@ describe("Cadence Calculation Engine", () => {
     const item2: PantryItem = {
       id: "i2",
       name: "Item 2 (Out of stock)",
-      category: "General",
+      aisle: null,
       inStock: false,
       quantity: 0,
       unit: "items",
@@ -126,7 +126,7 @@ describe("Cadence Calculation Engine", () => {
     const item3: PantryItem = {
       id: "i3",
       name: "Item 3 (Already on Shopping List)",
-      category: "General",
+      aisle: null,
       inStock: false,
       quantity: 0,
       unit: "items",
@@ -158,7 +158,7 @@ describe("Cadence Calculation Engine", () => {
       item: {
         id: "s1",
         name: "Later Item",
-        category: "General",
+        aisle: null,
         inStock: true,
         quantity: 1,
         unit: "item",
@@ -183,7 +183,7 @@ describe("Cadence Calculation Engine", () => {
       item: {
         id: "s2",
         name: "Sooner Item",
-        category: "General",
+        aisle: null,
         inStock: true,
         quantity: 1,
         unit: "item",
@@ -208,7 +208,7 @@ describe("Cadence Calculation Engine", () => {
       item: {
         id: "s3",
         name: "Out of Stock Item (No due date)",
-        category: "General",
+        aisle: null,
         inStock: false,
         quantity: 0,
         unit: "item",

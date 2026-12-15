@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'7ccf273233bf983744070bb5782d5a32fffa422307adb93f5b1a5a074610cfd3'>;
+  StorageHashBase<'cc8c8c10ce0241bd5dfec44327fc47307a402281da187a2d1e701de181946b90'>;
 export type ExecutionHash =
   ExecutionHashBase<'e87b286a4faefdd661e419ee6db56bab4b5a80134519031c597fd313e5a8a6c6'>;
 export type ProfileHash =
@@ -291,8 +291,8 @@ export type FieldOutputTypes = {
       readonly userId: CodecTypes['pg/text@1']['output'] | null;
     };
     readonly PantryItem: {
+      readonly aisle: CodecTypes['pg/text@1']['output'] | null;
       readonly autoFrequency: CodecTypes['pg/bool@1']['output'];
-      readonly category: CodecTypes['pg/text@1']['output'];
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly createdBy: CodecTypes['pg/text@1']['output'];
       readonly frequencyDays: CodecTypes['pg/float8@1']['output'];
@@ -358,8 +358,8 @@ export type FieldInputTypes = {
       readonly userId: CodecTypes['pg/text@1']['input'] | null;
     };
     readonly PantryItem: {
+      readonly aisle: CodecTypes['pg/text@1']['input'] | null;
       readonly autoFrequency: CodecTypes['pg/bool@1']['input'];
-      readonly category: CodecTypes['pg/text@1']['input'];
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly createdBy: CodecTypes['pg/text@1']['input'];
       readonly frequencyDays: CodecTypes['pg/float8@1']['input'];
@@ -426,8 +426,8 @@ export type StorageColumnTypes = {
       readonly userId: CodecTypes['pg/text@1']['output'] | null;
     };
     readonly pantry_items: {
+      readonly aisle: CodecTypes['pg/text@1']['output'] | null;
       readonly autoFrequency: CodecTypes['pg/bool@1']['output'];
-      readonly category: CodecTypes['pg/text@1']['output'];
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly createdBy: CodecTypes['pg/text@1']['output'];
       readonly frequencyDays: CodecTypes['pg/float8@1']['output'];
@@ -494,8 +494,8 @@ export type StorageColumnInputTypes = {
       readonly userId: CodecTypes['pg/text@1']['input'] | null;
     };
     readonly pantry_items: {
+      readonly aisle: CodecTypes['pg/text@1']['input'] | null;
       readonly autoFrequency: CodecTypes['pg/bool@1']['input'];
-      readonly category: CodecTypes['pg/text@1']['input'];
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly createdBy: CodecTypes['pg/text@1']['input'];
       readonly frequencyDays: CodecTypes['pg/float8@1']['input'];
@@ -569,8 +569,8 @@ export namespace Models {
     readonly [RelationKeys]?: 'household';
   };
   export type public_PantryItem = {
+    aisle: CodecTypes['pg/text@1']['output'] | null;
     autoFrequency: CodecTypes['pg/bool@1']['output'];
-    category: CodecTypes['pg/text@1']['output'];
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
     createdBy: CodecTypes['pg/text@1']['output'];
     frequencyDays: CodecTypes['pg/float8@1']['output'];
@@ -926,6 +926,11 @@ type ContractBase = Omit<
             };
             readonly pantry_items: {
               columns: {
+                readonly aisle: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
                 readonly autoFrequency: {
                   readonly nativeType: 'bool';
                   readonly codecId: 'pg/bool@1';
@@ -933,15 +938,6 @@ type ContractBase = Omit<
                   readonly default: {
                     readonly kind: 'literal';
                     readonly value: DefaultLiteralValue<'pg/bool@1', true>;
-                  };
-                };
-                readonly category: {
-                  readonly nativeType: 'text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/text@1', 'General'>;
                   };
                 };
                 readonly createdAt: {
@@ -1412,13 +1408,13 @@ type ContractBase = Omit<
           };
           readonly PantryItem: {
             readonly fields: {
+              readonly aisle: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly autoFrequency: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
-              };
-              readonly category: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly createdAt: {
                 readonly nullable: false;
@@ -1533,8 +1529,8 @@ type ContractBase = Omit<
               readonly table: 'pantry_items';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly aisle: { readonly column: 'aisle' };
                 readonly autoFrequency: { readonly column: 'autoFrequency' };
-                readonly category: { readonly column: 'category' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly createdBy: { readonly column: 'createdBy' };
                 readonly frequencyDays: { readonly column: 'frequencyDays' };

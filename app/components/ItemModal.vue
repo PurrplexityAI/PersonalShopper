@@ -2,12 +2,12 @@
 import { ref, watch, computed } from "vue";
 import { usePantryStore } from "~~/app/stores/pantry";
 import { CADENCE_OPTIONS } from "~~/app/utils/cadence";
+import { buildAisleSelectItems } from "~~/shared/aisles";
 
 const store = usePantryStore();
 
 const name = ref("");
-const category = ref("General");
-const customCategory = ref("");
+const aisle = ref<string | null>(null);
 const inStock = ref(true);
 const quantity = ref(1);
 const unit = ref("items");
@@ -24,7 +24,7 @@ watch(
   () => {
     if (store.editingItem) {
       name.value = store.editingItem.name;
-      category.value = store.editingItem.category;
+      aisle.value = store.editingItem.aisle ?? null;
       inStock.value = store.editingItem.inStock;
       quantity.value = store.editingItem.quantity || 1;
       unit.value = store.editingItem.unit || "items";
@@ -37,8 +37,7 @@ watch(
     } else {
       // Default item name to active search input if present
       name.value = store.searchQuery.trim();
-      category.value = store.categories[0] || "General";
-      customCategory.value = "";
+      aisle.value = null;
       inStock.value = true;
       quantity.value = 1;
       unit.value = "items";
@@ -52,10 +51,9 @@ watch(
   }
 );
 
-const categorySelectItems = computed(() => [
-  ...store.categories.map((cat) => ({ label: cat, value: cat })),
-  { label: "+ Add Custom Category...", value: "__custom__" },
-]);
+const aisleSelectItems = computed(() =>
+  buildAisleSelectItems({ label: "(Not selected)", value: null }, store.aisles)
+);
 
 const duplicateConflict = computed(() => {
   const trimmed = name.value.trim().toLowerCase();
@@ -79,7 +77,6 @@ async function handleSubmit() {
   }
 
   const finalCadence = isCustomCadence.value ? parseInt(customDays.value, 10) || 7 : frequencyDays.value;
-  const finalCategory = category.value === "__custom__" ? customCategory.value.trim() || "General" : category.value;
 
   isSubmitting.value = true;
   error.value = null;
@@ -87,7 +84,7 @@ async function handleSubmit() {
   try {
     await store.savePantryItem({
       name: name.value.trim(),
-      category: finalCategory,
+      aisle: aisle.value,
       inStock: inStock.value,
       quantity: Math.max(0, quantity.value),
       unit: unit.value.trim() || "items",
@@ -139,25 +136,22 @@ async function handleSubmit() {
           />
         </UFormField>
 
-        <!-- Category -->
-        <UFormField label="Category">
+        <!-- Aisle -->
+        <UFormField label="Aisle">
           <template #label>
             <span class="flex items-center space-x-1">
               <UIcon name="i-lucide-tag" class="w-3.5 h-3.5 text-muted" />
-              <span>Category</span>
+              <span>Aisle</span>
             </span>
           </template>
-          <USelect
-            v-model="category"
-            :items="categorySelectItems"
+          <USelectMenu
+            :model-value="aisle"
+            :items="aisleSelectItems"
             value-key="value"
+            label-key="label"
+            placeholder="(Not selected)"
             class="w-full"
-          />
-          <UInput
-            v-if="category === '__custom__'"
-            v-model="customCategory"
-            placeholder="Enter new category name"
-            class="mt-2 w-full"
+            @update:model-value="(val) => (aisle = val ?? null)"
           />
         </UFormField>
 
@@ -239,7 +233,7 @@ async function handleSubmit() {
           </template>
           <UInput
             v-model="notes"
-            placeholder="e.g. Brand preference, aisle location"
+            placeholder="e.g. Brand preference"
             class="w-full"
           />
         </UFormField>

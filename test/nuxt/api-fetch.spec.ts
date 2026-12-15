@@ -92,7 +92,7 @@ describe("createApiFetch & redirectToLogin latch", () => {
     });
 
     const p1 = api("/api/household/123/pantry");
-    const p2 = api("/api/household/123/pantry/categories");
+    const p2 = api("/api/household/123/pantry/aisles");
     const p3 = api("/api/household");
 
     // Wait a tick for all three requests + single coalesced refresh + retries to settle into the latch

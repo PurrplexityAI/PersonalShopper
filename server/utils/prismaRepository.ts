@@ -7,6 +7,7 @@ import type {
   AddToShoppingListDto,
 } from "~~/shared/types";
 import type { PantryRepository } from "./repository";
+import { UK_SUPERMARKET_AISLES } from "~~/shared/aisles";
 import { calculateNextDueDate, getFrequencyLabel, generateSuggestions } from "~~/app/utils/cadence";
 import { createPrismaClient, type DbClient } from "./prismaClient";
 import { isUuid } from "./uuid";
@@ -33,7 +34,7 @@ export interface PantryItemRow {
   id: string;
   householdId?: string;
   name: string;
-  category: string;
+  aisle: string | null;
   inStock: boolean;
   quantity: number;
   unit: string;
@@ -63,7 +64,7 @@ export function toPantryItem(row: PantryItemRow): PantryItem {
     id: row.id,
     householdId,
     name: row.name,
-    category: row.category,
+    aisle: row.aisle ?? null,
     inStock: Boolean(row.inStock),
     quantity: Number(row.quantity),
     unit: row.unit,
@@ -129,24 +130,8 @@ export class PrismaPantryRepository implements PantryRepository {
     return row ? toPantryItem(row) : null;
   }
 
-  async getCategories(): Promise<string[]> {
-    const defaultCategories = [
-      "Dairy & Eggs",
-      "Produce",
-      "Bakery",
-      "Meat & Seafood",
-      "Pantry Staples",
-      "Beverages",
-      "Snacks",
-      "Condiments & Spices",
-      "Frozen",
-      "Household",
-      "Personal Care",
-      "General",
-    ];
-    const items = await this.getAll();
-    const itemCategories = items.map((i) => i.category);
-    return Array.from(new Set([...defaultCategories, ...itemCategories])).filter(Boolean).sort();
+  async getAisles(): Promise<string[]> {
+    return [...UK_SUPERMARKET_AISLES];
   }
 
   async create(data: CreatePantryItemDto): Promise<PantryItem> {
@@ -181,7 +166,7 @@ export class PrismaPantryRepository implements PantryRepository {
       const created = await tx.orm.public.PantryItem.create({
         householdId: this.householdId,
         name: trimmedName,
-        category: data.category?.trim() || "General",
+        aisle: data.aisle?.trim() || null,
         inStock: data.inStock ?? true,
         quantity: data.quantity ?? 1,
         unit: data.unit?.trim() || "items",
@@ -226,7 +211,7 @@ export class PrismaPantryRepository implements PantryRepository {
       updatedBy: this.actorId,
     };
     if (updates.name !== undefined) updateData.name = updates.name;
-    if (updates.category !== undefined) updateData.category = updates.category;
+    if (updates.aisle !== undefined) updateData.aisle = updates.aisle?.trim() || null;
     if (updates.inStock !== undefined) updateData.inStock = updates.inStock;
     if (updates.quantity !== undefined) updateData.quantity = updates.quantity;
     if (updates.unit !== undefined) updateData.unit = updates.unit;
@@ -305,7 +290,7 @@ export class PrismaPantryRepository implements PantryRepository {
 
     const newItem = await this.create({
       name: nameOrId,
-      category: options?.category || "General",
+      aisle: options?.aisle?.trim() || null,
       inStock: false,
       quantity: 0,
       unit: options?.unit || "items",

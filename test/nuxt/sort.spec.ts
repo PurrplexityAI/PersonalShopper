@@ -6,7 +6,7 @@ function createItem(partial: Partial<PantryItem>): PantryItem {
   return {
     id: "item-" + Math.random().toString(36).slice(2),
     name: "Sample",
-    category: "General",
+    aisle: null,
     inStock: true,
     quantity: 1,
     unit: "items",
