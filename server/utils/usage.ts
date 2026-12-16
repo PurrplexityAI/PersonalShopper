@@ -6,15 +6,20 @@ import type {
   SubscriptionQuota,
 } from "~~/shared/types";
 
+export interface FeatureConfig {
+  weight: number;
+  model: string;
+}
+
 export interface UsageConfig {
   freeTierMaxQuota: number;
   globalFreeMaxQuota: number;
   planQuotas: Readonly<Record<PlanType, number>>;
-  featureWeights: Readonly<Record<FeatureCode, number>>;
+  features: Readonly<Record<FeatureCode, FeatureConfig>>;
 }
 
 /**
- * Resolves usage quota and feature weight configuration from Nuxt runtimeConfig,
+ * Resolves usage quota and feature configuration from Nuxt runtimeConfig,
  * allowing environment variable overrides (e.g. NUXT_USAGE_FREE_TIER_MAX_QUOTA).
  */
 export function getUsageConfig(event?: H3Event): UsageConfig {
@@ -25,9 +30,15 @@ export function getUsageConfig(event?: H3Event): UsageConfig {
     planQuotas: {
       subscriber: Number(usage.planQuotas.subscriber),
     },
-    featureWeights: {
-      image_recognition: Number(usage.featureWeights.image_recognition),
-      auto_completion: Number(usage.featureWeights.auto_completion),
+    features: {
+      image_recognition: {
+        weight: Number(usage.features.image_recognition.weight),
+        model: String(usage.features.image_recognition.model ?? ""),
+      },
+      auto_completion: {
+        weight: Number(usage.features.auto_completion.weight),
+        model: String(usage.features.auto_completion.model ?? ""),
+      },
     },
   };
 }
@@ -36,7 +47,14 @@ export function getUsageConfig(event?: H3Event): UsageConfig {
  * Returns the configured integer cost weight for a metered feature.
  */
 export function getFeatureWeight(feature: FeatureCode, event?: H3Event): number {
-  return getUsageConfig(event).featureWeights[feature];
+  return getUsageConfig(event).features[feature].weight;
+}
+
+/**
+ * Returns the configured AI model identifier for a metered feature.
+ */
+export function getFeatureModel(feature: FeatureCode, event?: H3Event): string {
+  return getUsageConfig(event).features[feature].model;
 }
 
 export interface CreateSubscriptionQuotaInput {

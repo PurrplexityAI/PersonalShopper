@@ -252,7 +252,7 @@ class BaseApiContext<TDb extends AppDb = AppDb> implements ApiContext {
 
     const consumeQuota = async (feature: FeatureCode): Promise<ConsumeQuotaResult> => {
       const config = getUsageConfig(this.event);
-      const cost = config.featureWeights[feature];
+      const cost = config.features[feature].weight;
       const result = await executeConsumeFeatureQuota(this.db, {
         billingUserId,
         householdId,

@@ -1,0 +1,196 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { mountSuspended } from "@nuxt/test-utils/runtime";
+import { nextTick } from "vue";
+import { useRuntimeConfig } from "#imports";
+import {
+  buildAutoCompleteSystemPrompt,
+  parseAutoCompleteResponse,
+  meteredAutoCompletePantryItem,
+} from "~~/server/utils/autoComplete";
+import UsageLimitAlert from "~~/app/components/UsageLimitAlert.vue";
+import ItemModal from "~~/app/components/ItemModal.vue";
+import type { SubscriptionWithQuota } from "~~/shared/types";
+import { usePantryStore } from "~~/app/stores/pantry";
+
+function createMockSubscription(
+  consumeQuota: SubscriptionWithQuota["consumeQuota"]
+): SubscriptionWithQuota {
+  return {
+    userId: "auth0|user",
+    plan: null,
+    stripeCustomerId: null,
+    stripeSubscriptionId: null,
+    currentPeriodEnd: null,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    quota: null,
+    consumeQuota,
+  };
+}
+
+describe("auto-completion server helpers", () => {
+  it("builds a system prompt containing selectable aisles and standard cadences", async () => {
+    const prompt = await buildAutoCompleteSystemPrompt();
+    expect(prompt).toContain("Milk, Butter & Eggs");
+    expect(prompt).toContain("Weekly (7d)");
+    expect(prompt).toContain("never invent a custom number");
+  });
+
+  it("parses valid aisle and standard cadence", () => {
+    const parsed = parseAutoCompleteResponse(
+      JSON.stringify({ aisle: "Milk, Butter & Eggs", frequencyDays: 7 })
+    );
+    expect(parsed).toEqual({
+      aisle: "Milk, Butter & Eggs",
+      frequencyDays: 7,
+    });
+  });
+
+  it("returns nulls when aisle is empty or not in selectable aisles", () => {
+    expect(
+      parseAutoCompleteResponse(JSON.stringify({ aisle: null, frequencyDays: 7 }))
+    ).toEqual({ aisle: null, frequencyDays: null });
+
+    expect(
+      parseAutoCompleteResponse(JSON.stringify({ aisle: "Not A Real Aisle", frequencyDays: 7 }))
+    ).toEqual({ aisle: null, frequencyDays: null });
+  });
+
+  it("rejects non-standard custom cadences", () => {
+    expect(
+      parseAutoCompleteResponse(
+        JSON.stringify({ aisle: "Milk, Butter & Eggs", frequencyDays: 11 })
+      )
+    ).toEqual({ aisle: "Milk, Butter & Eggs", frequencyDays: null });
+  });
+
+  describe("meteredAutoCompletePantryItem", () => {
+    let originalAi: ReturnType<typeof useRuntimeConfig>["ai"] | undefined;
+
+    beforeEach(() => {
+      originalAi = structuredClone(useRuntimeConfig().ai);
+    });
+
+    afterEach(() => {
+      if (originalAi) {
+        useRuntimeConfig().ai = structuredClone(originalAi);
+      }
+      vi.restoreAllMocks();
+    });
+
+    it("throws 429 when quota is exhausted", async () => {
+      const undo = vi.fn(async () => {});
+      const useSubscription = vi.fn(async () =>
+        createMockSubscription(vi.fn(async () => ({ success: false, undo })))
+      );
+
+      await expect(
+        meteredAutoCompletePantryItem({
+          itemName: "Whole Milk",
+          useSubscription,
+        })
+      ).rejects.toMatchObject({ statusCode: 429 });
+
+      expect(undo).not.toHaveBeenCalled();
+    });
+
+    it("rolls back quota via undo() when AI configuration is missing or fails", async () => {
+      useRuntimeConfig().ai.apiKey = "";
+      const undo = vi.fn(async () => {});
+      const useSubscription = vi.fn(async () =>
+        createMockSubscription(
+          vi.fn(async () => ({ success: true, usageId: "usage-1", undo }))
+        )
+      );
+
+      await expect(
+        meteredAutoCompletePantryItem({
+          itemName: "Whole Milk",
+          useSubscription,
+        })
+      ).rejects.toMatchObject({ statusCode: 500 });
+
+      expect(undo).toHaveBeenCalledTimes(1);
+    });
+  });
+});
+
+describe("UsageLimitAlert component", () => {
+  it("renders usage limit message and 1st of next month reset date", async () => {
+    const wrapper = await mountSuspended(UsageLimitAlert);
+    expect(wrapper.text()).toContain("You've hit your usage limit.");
+    expect(wrapper.text()).toMatch(/Your limit resets 1st [A-Z][a-z]+/);
+  });
+});
+
+describe("ItemModal auto-complete UI", () => {
+  it("disables sparkle button when item name is empty and enables when filled", async () => {
+    const store = usePantryStore();
+    store.householdId = "00000000-0000-4000-8000-000000000001";
+    store.editingItem = null;
+    store.searchQuery = "";
+    store.isItemModalOpen = true;
+
+    const wrapper = await mountSuspended(ItemModal, {
+      global: {
+        stubs: {
+          UDrawer: {
+            template: "<div><slot name='body' /><slot name='footer' /></div>",
+          },
+        },
+      },
+    });
+    await nextTick();
+
+    const sparkleBtn = wrapper.find(
+      "button[aria-label='Auto-complete category and expected purchase frequency']"
+    );
+    expect(sparkleBtn.exists()).toBe(true);
+    expect((sparkleBtn.element as HTMLButtonElement).disabled).toBe(true);
+
+    const input = wrapper.find("input[placeholder*='Greek Yogurt']");
+    await input.setValue("Whole Milk");
+    await nextTick();
+    expect((sparkleBtn.element as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("shows UsageLimitAlert when auto-complete hits 429 and manual alert on no_match", async () => {
+    const store = usePantryStore();
+    store.householdId = "00000000-0000-4000-8000-000000000001";
+    store.editingItem = null;
+    store.searchQuery = "Whole Milk";
+    store.isItemModalOpen = true;
+
+    const spy = vi.spyOn(store, "autoCompletePantryItem").mockResolvedValueOnce({ status: "limit" });
+
+    const wrapper = await mountSuspended(ItemModal, {
+      global: {
+        stubs: {
+          UDrawer: {
+            template: "<div><slot name='body' /><slot name='footer' /></div>",
+          },
+        },
+      },
+    });
+    store.isItemModalOpen = false;
+    await nextTick();
+    store.isItemModalOpen = true;
+    await nextTick();
+
+    const sparkleBtn = wrapper.find(
+      "button[aria-label='Auto-complete category and expected purchase frequency']"
+    );
+    await sparkleBtn.trigger("click");
+    await nextTick();
+
+    expect(spy).toHaveBeenCalledWith("Whole Milk");
+    expect(wrapper.text()).toContain("You've hit your usage limit.");
+
+    spy.mockResolvedValueOnce({ status: "no_match" });
+    await sparkleBtn.trigger("click");
+    await nextTick();
+
+    expect(wrapper.text()).toContain("Sorry, we weren't sure where we might find that product.");
+    expect(wrapper.text()).toContain("Please select manually.");
+  });
+});

@@ -3,6 +3,7 @@ import { useRuntimeConfig } from "#imports";
 import {
   getUsageConfig,
   getFeatureWeight,
+  getFeatureModel,
   buildFeatureUsageEntry,
   createSubscriptionQuota,
 } from "~~/server/utils/usage";
@@ -21,19 +22,20 @@ describe("usage runtime configuration", () => {
     }
   });
 
-  it("exposes default quotas and featureWeights from nuxt runtimeConfig", () => {
+  it("exposes default quotas and features from nuxt runtimeConfig", () => {
     const config = getUsageConfig();
     expect(config.freeTierMaxQuota).toBe(50);
     expect(config.globalFreeMaxQuota).toBe(5000);
     expect(config.planQuotas).toEqual({
       subscriber: 1000,
     });
-    expect(config.featureWeights).toEqual({
-      image_recognition: 5,
-      auto_completion: 1,
+    expect(config.features).toEqual({
+      image_recognition: { weight: 5, model: "" },
+      auto_completion: { weight: 1, model: "gemini-2.5-flash-lite" },
     });
     expect(getFeatureWeight("image_recognition")).toBe(5);
     expect(getFeatureWeight("auto_completion")).toBe(1);
+    expect(getFeatureModel("auto_completion")).toBe("gemini-2.5-flash-lite");
   });
 
   it("coerces string environment overrides from runtimeConfig", () => {
@@ -44,9 +46,9 @@ describe("usage runtime configuration", () => {
       planQuotas: {
         subscriber: "2500",
       },
-      featureWeights: {
-        image_recognition: "10",
-        auto_completion: "2",
+      features: {
+        image_recognition: { weight: "10", model: "gemini-2.5-flash" },
+        auto_completion: { weight: "2", model: "gemini-2.5-flash-lite" },
       },
     };
 
@@ -54,8 +56,9 @@ describe("usage runtime configuration", () => {
     expect(config.freeTierMaxQuota).toBe(120);
     expect(config.globalFreeMaxQuota).toBe(10000);
     expect(config.planQuotas.subscriber).toBe(2500);
-    expect(config.featureWeights.image_recognition).toBe(10);
-    expect(config.featureWeights.auto_completion).toBe(2);
+    expect(config.features.image_recognition.weight).toBe(10);
+    expect(config.features.auto_completion.weight).toBe(2);
+    expect(config.features.image_recognition.model).toBe("gemini-2.5-flash");
   });
 
   it("builds an in-memory FeatureUsageEntry with configured weight", () => {

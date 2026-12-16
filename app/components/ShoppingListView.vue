@@ -359,9 +359,11 @@ const displayedShoppingList = computed(() => {
 const quickInput = ref("");
 
 const newAisle = ref<string | null>(null);
+const autoAisle = ref(true);
 const hasChosenNewAisle = ref(false);
 
 const newCadence = ref(30); // Default to Monthly (30d)
+const autoCadence = ref(true);
 const hasChosenNewCadence = ref(false);
 
 const isDesktopInputFocused = ref(false);
@@ -408,10 +410,21 @@ const aisleMenuItems = computed<DropdownMenuItem[][]>(() => {
   const groups: DropdownMenuItem[][] = [
     [
       {
+        label: "(Automatic)",
+        type: "checkbox",
+        checked: autoAisle.value,
+        onSelect: () => {
+          autoAisle.value = true;
+          newAisle.value = null;
+          hasChosenNewAisle.value = false;
+        },
+      },
+      {
         label: "(Not selected)",
         type: "checkbox",
-        checked: newAisle.value === null,
+        checked: !autoAisle.value && newAisle.value === null,
         onSelect: () => {
+          autoAisle.value = false;
           newAisle.value = null;
           hasChosenNewAisle.value = false;
         },
@@ -427,8 +440,9 @@ const aisleMenuItems = computed<DropdownMenuItem[][]>(() => {
       ...groupAisles.map((aisle) => ({
         label: aisle,
         type: "checkbox" as const,
-        checked: newAisle.value === aisle,
+        checked: !autoAisle.value && newAisle.value === aisle,
         onSelect: () => {
+          autoAisle.value = false;
           newAisle.value = aisle;
           hasChosenNewAisle.value = true;
         },
@@ -439,12 +453,25 @@ const aisleMenuItems = computed<DropdownMenuItem[][]>(() => {
   return groups;
 });
 
-const cadenceMenuItems = computed(() => [
+const cadenceMenuItems = computed<DropdownMenuItem[][]>(() => [
+  [
+    {
+      label: "(Automatic)",
+      type: "checkbox",
+      checked: autoCadence.value,
+      onSelect: () => {
+        autoCadence.value = true;
+        newCadence.value = 30;
+        hasChosenNewCadence.value = false;
+      },
+    },
+  ],
   CADENCE_OPTIONS.map((opt) => ({
     label: opt.label,
     type: "checkbox" as const,
-    checked: newCadence.value === opt.days,
+    checked: !autoCadence.value && newCadence.value === opt.days,
     onSelect: () => {
+      autoCadence.value = false;
       newCadence.value = opt.days;
       hasChosenNewCadence.value = true;
     },
@@ -458,8 +485,10 @@ const selectedCadenceLabel = computed(() => {
 
 function resetInput() {
   quickInput.value = "";
+  autoAisle.value = true;
   newAisle.value = null;
   hasChosenNewAisle.value = false;
+  autoCadence.value = true;
   newCadence.value = 30;
   hasChosenNewCadence.value = false;
   isMobileDrawerOpen.value = false;
@@ -561,6 +590,8 @@ async function handleSubmitInput() {
     quantity: 1,
     aisle: newAisle.value,
     frequencyDays: newCadence.value,
+    autoAisle: autoAisle.value,
+    autoCadence: autoCadence.value,
   });
   if (added) {
     smoothScrollToItem(added.id);

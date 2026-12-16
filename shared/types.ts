@@ -58,6 +58,17 @@ export interface AddToShoppingListDto {
   aisle?: string | null;
   frequencyDays?: number;
   unit?: string;
+  autoAisle?: boolean;
+  autoCadence?: boolean;
+}
+
+export interface AutoCompletePantryItemDto {
+  name: string;
+}
+
+export interface AutoCompletePantryItemResult {
+  aisle: string | null;
+  frequencyDays: number | null;
 }
 
 export interface ApiResponse<T> {

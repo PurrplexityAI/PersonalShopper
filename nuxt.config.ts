@@ -7,15 +7,25 @@ export default defineNuxtConfig({
   },
   compatibilityDate: "2026-09-25",
   runtimeConfig: {
+    ai: {
+      apiUrl: "https://generativelanguage.googleapis.com/v1beta/openai/",
+      apiKey: "",
+    },
     usage: {
       freeTierMaxQuota: 50,
       globalFreeMaxQuota: 5000,
       planQuotas: {
         subscriber: 1000,
       },
-      featureWeights: {
-        image_recognition: 5,
-        auto_completion: 1,
+      features: {
+        image_recognition: {
+          weight: 5,
+          model: "",
+        },
+        auto_completion: {
+          weight: 1,
+          model: "gemini-3.5-flash-lite",
+        },
       },
     },
     public: {

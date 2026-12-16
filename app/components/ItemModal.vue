@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { ref, watch, computed } from "vue";
+import { TooltipProvider } from "reka-ui";
 import { usePantryStore } from "~~/app/stores/pantry";
 import { CADENCE_OPTIONS } from "~~/app/utils/cadence";
 import { buildAisleSelectItems } from "~~/shared/aisles";
+import UsageLimitAlert from "./UsageLimitAlert.vue";
 
 const store = usePantryStore();
 
@@ -18,6 +20,8 @@ const autoFrequency = ref(true);
 const notes = ref("");
 const error = ref<string | null>(null);
 const isSubmitting = ref(false);
+const isAutoCompleting = ref(false);
+const autoCompleteAlert = ref<"limit" | "no_match" | null>(null);
 
 watch(
   () => [store.editingItem, store.isItemModalOpen],
@@ -48,8 +52,34 @@ watch(
       notes.value = "";
     }
     error.value = null;
+    autoCompleteAlert.value = null;
   }
 );
+
+async function handleAutoComplete() {
+  const trimmed = name.value.trim();
+  if (!trimmed || isAutoCompleting.value) return;
+
+  isAutoCompleting.value = true;
+  autoCompleteAlert.value = null;
+
+  try {
+    const result = await store.autoCompletePantryItem(trimmed);
+    if (result.status === "ok") {
+      if (result.data.aisle) {
+        aisle.value = result.data.aisle;
+      }
+      if (result.data.frequencyDays) {
+        frequencyDays.value = result.data.frequencyDays;
+        isCustomCadence.value = false;
+      }
+    } else if (result.status === "limit" || result.status === "no_match") {
+      autoCompleteAlert.value = result.status;
+    }
+  } finally {
+    isAutoCompleting.value = false;
+  }
+}
 
 const aisleSelectItems = computed(() =>
   buildAisleSelectItems({ label: "(Not selected)", value: null }, store.aisles)
@@ -126,13 +156,43 @@ async function handleSubmit() {
           required
           :error="duplicateConflict ? 'Already in pantry. Choose a unique name or edit existing.' : undefined"
         >
-          <UInput
-            v-model="name"
-            placeholder="e.g. Greek Yogurt, Whole Milk, Bananas"
-            class="w-full"
-            :color="duplicateConflict ? 'error' : 'neutral'"
-            required
-            @input="error = null"
+          <UFieldGroup class="w-full">
+            <UInput
+              v-model="name"
+              placeholder="e.g. Greek Yogurt, Whole Milk, Bananas"
+              class="flex-1"
+              :color="duplicateConflict ? 'error' : 'neutral'"
+              required
+              @input="() => { error = null; autoCompleteAlert = null; }"
+            />
+            <TooltipProvider>
+              <UTooltip text="Auto-complete category and expected purchase frequency">
+                <UButton
+                  type="button"
+                  color="neutral"
+                  variant="outline"
+                  icon="i-lucide-sparkles"
+                  aria-label="Auto-complete category and expected purchase frequency"
+                  :disabled="!name.trim() || isAutoCompleting"
+                  :loading="isAutoCompleting"
+                  @click="handleAutoComplete"
+                />
+              </UTooltip>
+            </TooltipProvider>
+          </UFieldGroup>
+
+          <UsageLimitAlert
+            v-if="autoCompleteAlert === 'limit'"
+            class="mt-2"
+          />
+          <UAlert
+            v-else-if="autoCompleteAlert === 'no_match'"
+            color="warning"
+            variant="soft"
+            icon="i-lucide-help-circle"
+            title="Sorry, we weren't sure where we might find that product."
+            description="Please select manually."
+            class="mt-2"
           />
         </UFormField>
 

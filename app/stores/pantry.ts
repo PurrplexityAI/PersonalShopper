@@ -7,6 +7,7 @@ import type {
   CreatePantryItemDto,
   UpdatePantryItemDto,
   HouseholdSummary,
+  AutoCompletePantryItemResult,
 } from "~~/shared/types";
 import { generateSuggestions, evaluateItemCadence } from "~~/app/utils/cadence";
 import { UK_SUPERMARKET_AISLES } from "~~/shared/aisles";
@@ -310,12 +311,50 @@ export const usePantryStore = defineStore("pantry", {
       }
     },
 
+    async autoCompletePantryItem(
+      name: string
+    ): Promise<
+      | { status: "ok"; data: AutoCompletePantryItemResult }
+      | { status: "limit" }
+      | { status: "no_match" }
+      | { status: "error" }
+    > {
+      try {
+        const { $api } = useNuxtApp();
+        const res = await $api<{ success: boolean; data: AutoCompletePantryItemResult }>(
+          this.householdApi("/pantry/auto-complete"),
+          {
+            method: "POST",
+            body: { name },
+          }
+        );
+        if (!res.data?.aisle) {
+          return { status: "no_match" };
+        }
+        return { status: "ok", data: res.data };
+      } catch (err) {
+        const statusCode =
+          err && typeof err === "object"
+            ? ((err as { statusCode?: unknown; status?: unknown }).statusCode ??
+              (err as { status?: unknown }).status)
+            : undefined;
+        if (statusCode === 429) {
+          return { status: "limit" };
+        }
+        console.error("Failed to auto-complete item", err);
+        this.notify("Auto-complete failed", getErrorMessage(err), "error");
+        return { status: "error" };
+      }
+    },
+
     async addToShoppingList(payload: {
       nameOrId: string;
       quantity?: number;
       aisle?: string | null;
       frequencyDays?: number;
       unit?: string;
+      autoAisle?: boolean;
+      autoCadence?: boolean;
     }): Promise<PantryItem | null> {
       try {
         const { $api } = useNuxtApp();
