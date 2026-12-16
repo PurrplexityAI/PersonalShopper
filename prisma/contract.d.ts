@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'7112bfb1416086a89b7d0168429a21938d0f1f7dd5750027394fe8f70cf2e68f'>;
+  StorageHashBase<'b09eb57a42a4874521e918336609ed0f80424bad6c90d6101b53bdee7b3a4bad'>;
 export type ExecutionHash =
   ExecutionHashBase<'b31c13e3b1bd09a9d47828b8af287083018c5a9f20d46316e1d22cf0bc3bc11a'>;
 export type ProfileHash =
@@ -776,6 +776,12 @@ type ContractBase = Omit<
               uniques: readonly [];
               indexes: readonly [
                 {
+                  readonly name: 'feature_usage_billingUserId_createdAt_idx_bcac3c32';
+                  readonly prefix: 'feature_usage_billingUserId_createdAt_idx';
+                  readonly columns: readonly ['billingUserId', 'createdAt'];
+                  readonly unique: false;
+                },
+                {
                   readonly name: 'feature_usage_billingUserId_idx_d8662082';
                   readonly prefix: 'feature_usage_billingUserId_idx';
                   readonly columns: readonly ['billingUserId'];
@@ -791,6 +797,12 @@ type ContractBase = Omit<
                   readonly name: 'feature_usage_householdId_idx_fb33d798';
                   readonly prefix: 'feature_usage_householdId_idx';
                   readonly columns: readonly ['householdId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'feature_usage_plan_createdAt_idx_adacb6d8';
+                  readonly prefix: 'feature_usage_plan_createdAt_idx';
+                  readonly columns: readonly ['plan', 'createdAt'];
                   readonly unique: false;
                 },
               ];

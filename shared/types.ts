@@ -138,3 +138,30 @@ export interface FeatureUsageEntry {
   feature: FeatureCode;
   cost: number;
 }
+
+export interface SubscriptionQuotaSerialized {
+  percentUsed: number;
+}
+
+export interface SubscriptionQuota {
+  readonly total: number;
+  readonly used: number;
+  remaining: () => number;
+  asPercentUsed: () => number;
+  toJSON: () => SubscriptionQuotaSerialized;
+}
+
+export interface ConsumeQuotaResult {
+  success: boolean;
+  usageId?: string;
+  undo: () => Promise<void>;
+}
+
+export interface UseSubscriptionOptions {
+  includeQuota?: boolean;
+}
+
+export interface SubscriptionWithQuota extends SubscriptionRecord {
+  quota: SubscriptionQuota | null;
+  consumeQuota: (feature: FeatureCode) => Promise<ConsumeQuotaResult>;
+}

@@ -233,8 +233,10 @@ model FeatureUsage {
   household       Household?        @relation(fields: [householdId], references: [id], onDelete: SetNull)
 
   @@index([billingUserId])
+  @@index([billingUserId, createdAt])
   @@index([consumingUserId])
   @@index([householdId])
+  @@index([plan, createdAt])
   @@map("feature_usage")
   @@rls
 }

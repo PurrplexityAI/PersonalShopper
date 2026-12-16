@@ -1,0 +1,203 @@
+[
+  {
+    "id": "index.feature_usage.feature_usage_billingUserId_createdAt_idx_bcac3c32",
+    "label": "Create index \"feature_usage_billingUserId_createdAt_idx_bcac3c32\" on \"feature_usage\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "feature_usage_billingUserId_createdAt_idx_bcac3c32",
+        "table": "feature_usage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"feature_usage_billingUserId_createdAt_idx_bcac3c32\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feature_usage_billingUserId_createdAt_idx_bcac3c32\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"feature_usage_billingUserId_createdAt_idx_bcac3c32\"",
+        "sql": "CREATE INDEX \"feature_usage_billingUserId_createdAt_idx_bcac3c32\" ON \"public\".\"feature_usage\" (\"billingUserId\", \"createdAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"feature_usage_billingUserId_createdAt_idx_bcac3c32\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feature_usage_billingUserId_createdAt_idx_bcac3c32\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.feature_usage.feature_usage_plan_createdAt_idx_adacb6d8",
+    "label": "Create index \"feature_usage_plan_createdAt_idx_adacb6d8\" on \"feature_usage\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "feature_usage_plan_createdAt_idx_adacb6d8",
+        "table": "feature_usage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"feature_usage_plan_createdAt_idx_adacb6d8\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feature_usage_plan_createdAt_idx_adacb6d8\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"feature_usage_plan_createdAt_idx_adacb6d8\"",
+        "sql": "CREATE INDEX \"feature_usage_plan_createdAt_idx_adacb6d8\" ON \"public\".\"feature_usage\" (\"plan\", \"createdAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"feature_usage_plan_createdAt_idx_adacb6d8\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feature_usage_plan_createdAt_idx_adacb6d8\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "function.public.get_feature_usage_totals",
+    "label": "Create SECURITY DEFINER function \"public.get_feature_usage_totals\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "function",
+        "name": "get_feature_usage_totals"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure function \"public.get_feature_usage_totals\" does not exist",
+        "sql": "SELECT NOT EXISTS (\n              SELECT 1\n              FROM pg_proc p\n              JOIN pg_namespace n ON n.oid = p.pronamespace\n              WHERE n.nspname = 'public' AND p.proname = $1\n            ) AS \"result\"",
+        "params": [
+          "get_feature_usage_totals"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create SECURITY DEFINER function \"public.get_feature_usage_totals\"",
+        "sql": "CREATE FUNCTION public.get_feature_usage_totals(\n              p_billing_user_id text,\n              p_household_id uuid,\n              p_plan text\n            )\n            RETURNS TABLE(\"userUsed\" bigint, \"globalFreeUsed\" bigint)\n            LANGUAGE plpgsql\n            SECURITY DEFINER\n            SET search_path = public, pg_temp\n            AS $$\n            DECLARE\n              v_caller_id text := NULLIF(current_setting('app.user_id', true), '');\n              v_month_start timestamptz := date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC';\n              v_user_used bigint := 0;\n              v_global_free_used bigint := 0;\n            BEGIN\n              IF v_caller_id IS NULL THEN\n                RAISE EXCEPTION 'Authentication required';\n              END IF;\n\n              IF p_household_id IS NULL THEN\n                IF p_billing_user_id <> v_caller_id THEN\n                  RAISE EXCEPTION 'Unauthorized billing scope';\n                END IF;\n              ELSE\n                IF NOT EXISTS (\n                  SELECT 1\n                  FROM public.households h\n                  JOIN public.household_members hm ON hm.\"householdId\" = h.id\n                  WHERE h.id = p_household_id\n                    AND h.\"ownerId\" = p_billing_user_id\n                    AND hm.\"userId\" = v_caller_id\n                ) THEN\n                  RAISE EXCEPTION 'Unauthorized household billing scope';\n                END IF;\n              END IF;\n\n              IF p_plan IS NULL THEN\n                SELECT COALESCE(SUM(fu.\"cost\"), 0)::bigint\n                INTO v_user_used\n                FROM public.feature_usage fu\n                WHERE fu.\"billingUserId\" = p_billing_user_id\n                  AND fu.\"plan\" IS NULL\n                  AND fu.\"createdAt\" >= v_month_start;\n\n                SELECT COALESCE(SUM(fu.\"cost\"), 0)::bigint\n                INTO v_global_free_used\n                FROM public.feature_usage fu\n                WHERE fu.\"plan\" IS NULL\n                  AND fu.\"createdAt\" >= v_month_start;\n              ELSE\n                SELECT COALESCE(SUM(fu.\"cost\"), 0)::bigint\n                INTO v_user_used\n                FROM public.feature_usage fu\n                WHERE fu.\"billingUserId\" = p_billing_user_id\n                  AND fu.\"plan\" = p_plan\n                  AND fu.\"createdAt\" >= v_month_start;\n\n                v_global_free_used := 0;\n              END IF;\n\n              RETURN QUERY SELECT v_user_used, v_global_free_used;\n            END;\n            $$"
+      },
+      {
+        "description": "restrict and grant EXECUTE on \"public.get_feature_usage_totals\" to \"web_app\"",
+        "sql": "REVOKE ALL ON FUNCTION public.get_feature_usage_totals(text, uuid, text) FROM PUBLIC;\n            GRANT EXECUTE ON FUNCTION public.get_feature_usage_totals(text, uuid, text) TO \"web_app\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify function \"public.get_feature_usage_totals\" exists",
+        "sql": "SELECT EXISTS (\n              SELECT 1\n              FROM pg_proc p\n              JOIN pg_namespace n ON n.oid = p.pronamespace\n              WHERE n.nspname = 'public' AND p.proname = $1\n            ) AS \"result\"",
+        "params": [
+          "get_feature_usage_totals"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "function.public.consume_feature_quota",
+    "label": "Create SECURITY DEFINER function \"public.consume_feature_quota\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "function",
+        "name": "consume_feature_quota"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure function \"public.consume_feature_quota\" does not exist",
+        "sql": "SELECT NOT EXISTS (\n              SELECT 1\n              FROM pg_proc p\n              JOIN pg_namespace n ON n.oid = p.pronamespace\n              WHERE n.nspname = 'public' AND p.proname = $1\n            ) AS \"result\"",
+        "params": [
+          "consume_feature_quota"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create SECURITY DEFINER function \"public.consume_feature_quota\"",
+        "sql": "CREATE FUNCTION public.consume_feature_quota(\n              p_billing_user_id text,\n              p_household_id uuid,\n              p_feature text,\n              p_cost int4,\n              p_free_user_quota int4,\n              p_global_free_quota int4,\n              p_plan_quotas jsonb\n            )\n            RETURNS TABLE(\"success\" boolean, \"usageId\" uuid)\n            LANGUAGE plpgsql\n            SECURITY DEFINER\n            SET search_path = public, pg_temp\n            AS $$\n            DECLARE\n              v_caller_id text := NULLIF(current_setting('app.user_id', true), '');\n              v_month_start timestamptz := date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC';\n              v_plan text;\n              v_plan_quota int4;\n              v_user_used bigint := 0;\n              v_global_free_used bigint := 0;\n              v_usage_id uuid;\n            BEGIN\n              IF v_caller_id IS NULL THEN\n                RAISE EXCEPTION 'Authentication required';\n              END IF;\n\n              IF p_household_id IS NULL THEN\n                IF p_billing_user_id <> v_caller_id THEN\n                  RAISE EXCEPTION 'Unauthorized billing scope';\n                END IF;\n              ELSE\n                IF NOT EXISTS (\n                  SELECT 1\n                  FROM public.households h\n                  JOIN public.household_members hm ON hm.\"householdId\" = h.id\n                  WHERE h.id = p_household_id\n                    AND h.\"ownerId\" = p_billing_user_id\n                    AND hm.\"userId\" = v_caller_id\n                ) THEN\n                  RAISE EXCEPTION 'Unauthorized household billing scope';\n                END IF;\n              END IF;\n\n              INSERT INTO public.subscriptions (\"userId\")\n              VALUES (p_billing_user_id)\n              ON CONFLICT (\"userId\") DO NOTHING;\n\n              SELECT s.\"plan\"\n              INTO v_plan\n              FROM public.subscriptions s\n              WHERE s.\"userId\" = p_billing_user_id;\n\n              IF v_plan IS NULL THEN\n                PERFORM pg_advisory_xact_lock(hashtext('feature_quota:free:global'));\n\n                SELECT COALESCE(SUM(fu.\"cost\"), 0)::bigint\n                INTO v_user_used\n                FROM public.feature_usage fu\n                WHERE fu.\"billingUserId\" = p_billing_user_id\n                  AND fu.\"plan\" IS NULL\n                  AND fu.\"createdAt\" >= v_month_start;\n\n                SELECT COALESCE(SUM(fu.\"cost\"), 0)::bigint\n                INTO v_global_free_used\n                FROM public.feature_usage fu\n                WHERE fu.\"plan\" IS NULL\n                  AND fu.\"createdAt\" >= v_month_start;\n\n                IF (v_user_used + p_cost) > p_free_user_quota\n                   OR (v_global_free_used + p_cost) > p_global_free_quota THEN\n                  RETURN QUERY SELECT false, NULL::uuid;\n                  RETURN;\n                END IF;\n              ELSE\n                PERFORM pg_advisory_xact_lock(hashtext('feature_quota:plan:' || p_billing_user_id || ':' || v_plan));\n\n                v_plan_quota := COALESCE((p_plan_quotas ->> v_plan)::int4, 0);\n\n                SELECT COALESCE(SUM(fu.\"cost\"), 0)::bigint\n                INTO v_user_used\n                FROM public.feature_usage fu\n                WHERE fu.\"billingUserId\" = p_billing_user_id\n                  AND fu.\"plan\" = v_plan\n                  AND fu.\"createdAt\" >= v_month_start;\n\n                IF (v_user_used + p_cost) > v_plan_quota THEN\n                  RETURN QUERY SELECT false, NULL::uuid;\n                  RETURN;\n                END IF;\n              END IF;\n\n              v_usage_id := gen_random_uuid();\n              INSERT INTO public.feature_usage (\n                \"id\",\n                \"billingUserId\",\n                \"consumingUserId\",\n                \"householdId\",\n                \"plan\",\n                \"feature\",\n                \"cost\"\n              )\n              VALUES (\n                v_usage_id,\n                p_billing_user_id,\n                v_caller_id,\n                p_household_id,\n                v_plan,\n                p_feature,\n                p_cost\n              );\n\n              RETURN QUERY SELECT true, v_usage_id;\n            END;\n            $$"
+      },
+      {
+        "description": "restrict and grant EXECUTE on \"public.consume_feature_quota\" to \"web_app\"",
+        "sql": "REVOKE ALL ON FUNCTION public.consume_feature_quota(text, uuid, text, int4, int4, int4, jsonb) FROM PUBLIC;\n            GRANT EXECUTE ON FUNCTION public.consume_feature_quota(text, uuid, text, int4, int4, int4, jsonb) TO \"web_app\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify function \"public.consume_feature_quota\" exists",
+        "sql": "SELECT EXISTS (\n              SELECT 1\n              FROM pg_proc p\n              JOIN pg_namespace n ON n.oid = p.pronamespace\n              WHERE n.nspname = 'public' AND p.proname = $1\n            ) AS \"result\"",
+        "params": [
+          "consume_feature_quota"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "function.public.undo_feature_quota",
+    "label": "Create SECURITY DEFINER function \"public.undo_feature_quota\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "function",
+        "name": "undo_feature_quota"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure function \"public.undo_feature_quota\" does not exist",
+        "sql": "SELECT NOT EXISTS (\n              SELECT 1\n              FROM pg_proc p\n              JOIN pg_namespace n ON n.oid = p.pronamespace\n              WHERE n.nspname = 'public' AND p.proname = $1\n            ) AS \"result\"",
+        "params": [
+          "undo_feature_quota"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create SECURITY DEFINER function \"public.undo_feature_quota\"",
+        "sql": "CREATE FUNCTION public.undo_feature_quota(\n              p_usage_id uuid\n            )\n            RETURNS boolean\n            LANGUAGE plpgsql\n            SECURITY DEFINER\n            SET search_path = public, pg_temp\n            AS $$\n            DECLARE\n              v_caller_id text := NULLIF(current_setting('app.user_id', true), '');\n              v_deleted_count int4;\n            BEGIN\n              IF v_caller_id IS NULL THEN\n                RAISE EXCEPTION 'Authentication required';\n              END IF;\n\n              DELETE FROM public.feature_usage\n              WHERE \"id\" = p_usage_id\n                AND \"consumingUserId\" = v_caller_id;\n\n              GET DIAGNOSTICS v_deleted_count = ROW_COUNT;\n              RETURN v_deleted_count > 0;\n            END;\n            $$"
+      },
+      {
+        "description": "restrict and grant EXECUTE on \"public.undo_feature_quota\" to \"web_app\"",
+        "sql": "REVOKE ALL ON FUNCTION public.undo_feature_quota(uuid) FROM PUBLIC;\n            GRANT EXECUTE ON FUNCTION public.undo_feature_quota(uuid) TO \"web_app\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify function \"public.undo_feature_quota\" exists",
+        "sql": "SELECT EXISTS (\n              SELECT 1\n              FROM pg_proc p\n              JOIN pg_namespace n ON n.oid = p.pronamespace\n              WHERE n.nspname = 'public' AND p.proname = $1\n            ) AS \"result\"",
+        "params": [
+          "undo_feature_quota"
+        ]
+      }
+    ]
+  }
+]

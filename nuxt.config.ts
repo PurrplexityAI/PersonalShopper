@@ -9,6 +9,10 @@ export default defineNuxtConfig({
   runtimeConfig: {
     usage: {
       freeTierMaxQuota: 50,
+      globalFreeMaxQuota: 5000,
+      planQuotas: {
+        subscriber: 1000,
+      },
       featureWeights: {
         image_recognition: 5,
         auto_completion: 1,

@@ -6,11 +6,20 @@ import {
   type EventHandlerRequest,
   type H3Event,
 } from "h3";
-import type { SubscriptionRecord } from "~~/shared/types";
+import type {
+  ConsumeQuotaResult,
+  FeatureCode,
+  PlanType,
+  SubscriptionQuota,
+  SubscriptionRecord,
+  SubscriptionWithQuota,
+  UseSubscriptionOptions,
+} from "~~/shared/types";
 import { resolveAuth } from "./auth";
 import { createRequestDb, type AppDb, type RequestDbContext } from "./db";
 import { PrismaPantryRepository } from "./prismaRepository";
 import type { PantryRepository } from "./repository";
+import { createSubscriptionQuota, getUsageConfig, type UsageConfig } from "./usage";
 import { isUuid } from "./uuid";
 
 export interface ApiHandlerOptions {
@@ -21,7 +30,7 @@ export interface ApiHandlerOptions {
 export interface ApiContext {
   userId: string | null;
   db: AppDb;
-  useSubscription: () => Promise<SubscriptionRecord>;
+  useSubscription: (options?: UseSubscriptionOptions) => Promise<SubscriptionWithQuota>;
 }
 
 export interface HouseholdAppDb extends AppDb {
@@ -83,21 +92,110 @@ function isUniqueViolation(err: unknown): boolean {
   return isUniqueViolation(cause);
 }
 
-function createUseSubscription(
-  callerUserId: string | null,
-  billingUserId: string | null,
-  db: AppDb
-): () => Promise<SubscriptionRecord> {
-  let pending: Promise<SubscriptionRecord> | null = null;
+async function getUsageTotals(
+  db: AppDb,
+  params: {
+    billingUserId: string;
+    householdId: string | null;
+    plan: PlanType | null;
+  }
+): Promise<{ userUsed: number; globalFreeUsed: number }> {
+  const plan = db.client.raw.sql`
+    SELECT "userUsed", "globalFreeUsed"
+    FROM public.get_feature_usage_totals(
+      ${params.billingUserId},
+      NULLIF(${params.householdId ?? ""}, '')::uuid,
+      NULLIF(${params.plan ?? ""}, '')
+    )
+  `.returnsRow({
+    userUsed: "pg/int8number@1",
+    globalFreeUsed: "pg/int8number@1",
+  }).build();
 
-  return () => {
-    if (!callerUserId || !billingUserId) {
-      return Promise.reject(new Error("useSubscription requires an authenticated user"));
-    }
+  const rows = await db.client.runtime().query(plan);
+  const first = rows[0];
+  return {
+    userUsed: first ? Number(first.userUsed) : 0,
+    globalFreeUsed: first ? Number(first.globalFreeUsed) : 0,
+  };
+}
 
-    if (!pending) {
-      pending = (async () => {
-        const existing = await db.client.orm.public.Subscription.where({
+async function executeConsumeFeatureQuota(
+  db: AppDb,
+  params: {
+    billingUserId: string;
+    householdId: string | null;
+    feature: FeatureCode;
+    cost: number;
+    config: UsageConfig;
+  }
+): Promise<{ success: boolean; usageId?: string }> {
+  const plan = db.client.raw.sql`
+    SELECT "success", "usageId"
+    FROM public.consume_feature_quota(
+      ${params.billingUserId},
+      NULLIF(${params.householdId ?? ""}, '')::uuid,
+      ${params.feature},
+      ${params.cost}::int4,
+      ${params.config.freeTierMaxQuota}::int4,
+      ${params.config.globalFreeMaxQuota}::int4,
+      ${JSON.stringify(params.config.planQuotas)}::jsonb
+    )
+  `.returnsRow({
+    success: "pg/bool@1",
+    usageId: { codecId: "pg/uuid@1", nullable: true },
+  }).build();
+
+  const rows = await db.client.runtime().query(plan);
+  const first = rows[0];
+  if (!first || !first.success) {
+    return { success: false };
+  }
+  return {
+    success: true,
+    usageId: first.usageId ?? undefined,
+  };
+}
+
+async function executeUndoFeatureQuota(db: AppDb, usageId: string): Promise<void> {
+  const plan = db.client.raw.sql`
+    SELECT public.undo_feature_quota(${usageId}::uuid) AS "undone"
+  `.returnsRow({
+    undone: "pg/bool@1",
+  }).build();
+
+  await db.client.runtime().query(plan);
+}
+
+/**
+ * Base request context shared by standard and household-scoped API handlers.
+ * Subclasses override `getBillingUserId()` and `getHouseholdId()` to redirect
+ * subscription and quota attribution (e.g. to a household owner).
+ */
+class BaseApiContext<TDb extends AppDb = AppDb> implements ApiContext {
+  readonly userId: string | null;
+  readonly db: TDb;
+  protected readonly event: H3Event;
+  private subscriptionPromise: Promise<SubscriptionRecord> | null = null;
+
+  constructor(event: H3Event, userId: string | null, db: TDb) {
+    this.event = event;
+    this.userId = userId;
+    this.db = db;
+  }
+
+  protected getBillingUserId(): string | null {
+    return this.userId;
+  }
+
+  protected getHouseholdId(): string | null {
+    return null;
+  }
+
+  private ensureSubscriptionRecord(billingUserId: string): Promise<SubscriptionRecord> {
+    if (!this.subscriptionPromise) {
+      this.subscriptionPromise = (async () => {
+        const existing = await this.db.client.orm.public.Subscription.where({
           userId: billingUserId,
         }).first();
         if (existing) {
@@ -105,12 +203,12 @@ function createUseSubscription(
         }
 
         try {
-          return await db.client.orm.public.Subscription.create({
+          return await this.db.client.orm.public.Subscription.create({
             userId: billingUserId,
           });
         } catch (err) {
           if (isUniqueViolation(err)) {
-            const retried = await db.client.orm.public.Subscription.where({
+            const retried = await this.db.client.orm.public.Subscription.where({
               userId: billingUserId,
             }).first();
             if (retried) {
@@ -122,8 +220,98 @@ function createUseSubscription(
       })();
     }
 
-    return pending;
+    return this.subscriptionPromise;
+  }
+
+  readonly useSubscription = async (
+    options?: UseSubscriptionOptions
+  ): Promise<SubscriptionWithQuota> => {
+    const billingUserId = this.getBillingUserId();
+    if (!this.userId || !billingUserId) {
+      throw new Error("useSubscription requires an authenticated user");
+    }
+
+    const householdId = this.getHouseholdId();
+    const record = await this.ensureSubscriptionRecord(billingUserId);
+
+    let quota: SubscriptionQuota | null = null;
+    if (options?.includeQuota) {
+      const config = getUsageConfig(this.event);
+      const totals = await getUsageTotals(this.db, {
+        billingUserId,
+        householdId,
+        plan: record.plan,
+      });
+      quota = createSubscriptionQuota({
+        plan: record.plan,
+        userUsed: totals.userUsed,
+        globalFreeUsed: totals.globalFreeUsed,
+        config,
+      });
+    }
+
+    const consumeQuota = async (feature: FeatureCode): Promise<ConsumeQuotaResult> => {
+      const config = getUsageConfig(this.event);
+      const cost = config.featureWeights[feature];
+      const result = await executeConsumeFeatureQuota(this.db, {
+        billingUserId,
+        householdId,
+        feature,
+        cost,
+        config,
+      });
+
+      if (!result.success || !result.usageId) {
+        return {
+          success: false,
+          undo: async () => {},
+        };
+      }
+
+      const createdUsageId = result.usageId;
+      let undone = false;
+      return {
+        success: true,
+        usageId: createdUsageId,
+        undo: async () => {
+          if (undone) return;
+          undone = true;
+          await executeUndoFeatureQuota(this.db, createdUsageId);
+        },
+      };
+    };
+
+    return {
+      ...record,
+      quota,
+      consumeQuota,
+    };
   };
+}
+
+class HouseholdApiContextImpl extends BaseApiContext<HouseholdAppDb> implements HouseholdApiContext {
+  readonly householdId: string;
+  private readonly ownerId: string;
+
+  constructor(
+    event: H3Event,
+    userId: string | null,
+    householdId: string,
+    ownerId: string,
+    db: HouseholdAppDb
+  ) {
+    super(event, userId, db);
+    this.householdId = householdId;
+    this.ownerId = ownerId;
+  }
+
+  protected override getBillingUserId(): string {
+    return this.ownerId;
+  }
+
+  protected override getHouseholdId(): string {
+    return this.householdId;
+  }
 }
 
 /**
@@ -137,11 +325,7 @@ export function defineApiHandler<T = unknown>(
   return defineEventHandler(async (event) => {
     const userId = await resolveAuthorizedUser(event, options);
     return withRequestDb(event, { userId }, (db) =>
-      handler(event, {
-        userId,
-        db,
-        useSubscription: createUseSubscription(userId, userId, db),
-      })
+      handler(event, new BaseApiContext(event, userId, db))
     );
   });
 }
@@ -185,15 +369,13 @@ export function defineHouseholdApiHandler<T = unknown>(
         userId,
       });
 
-      return handler(event, {
-        userId,
-        householdId,
-        db: {
+      return handler(
+        event,
+        new HouseholdApiContextImpl(event, userId, householdId, household.ownerId, {
           client: db.client,
           pantryRepository,
-        },
-        useSubscription: createUseSubscription(userId, household.ownerId, db),
-      });
+        })
+      );
     });
   });
 }

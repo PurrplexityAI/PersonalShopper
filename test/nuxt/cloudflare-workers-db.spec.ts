@@ -450,8 +450,11 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
     const handler = defineApiHandler(async (_event, ctx) => {
       const s1 = await ctx.useSubscription();
       const s2 = await ctx.useSubscription();
-      expect(s1).toEqual(subRow);
-      expect(s2).toEqual(subRow);
+      expect(s1).toMatchObject(subRow);
+      expect(s1.quota).toBeNull();
+      expect(typeof s1.consumeQuota).toBe("function");
+      expect(s2).toMatchObject(subRow);
+      expect(s2.quota).toBeNull();
       return { ok: true };
     });
 
@@ -486,9 +489,9 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
 
   it("useSubscription in defineHouseholdApiHandler resolves the household owner subscription", async () => {
     const householdId = "00000000-0000-4000-8000-000000000001";
-    const ownerSub = {
+    const ownerSub: SubscriptionRecord = {
       userId: "auth0|household-owner",
-      plan: "subscriber" as const,
+      plan: "subscriber",
       stripeCustomerId: "cus_123",
       stripeSubscriptionId: "sub_123",
       currentPeriodEnd: "2027-01-16T00:00:00.000Z",
@@ -530,13 +533,233 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
     const handler = defineHouseholdApiHandler(async (_event, ctx) => {
       expect(ctx.userId).toBe("auth0|test-user");
       const sub = await ctx.useSubscription();
-      expect(sub).toEqual(ownerSub);
+      expect(sub).toMatchObject(ownerSub);
+      expect(sub.quota).toBeNull();
       return { plan: sub.plan };
     });
 
     await expect(handler(mockEvent)).resolves.toEqual({ plan: "subscriber" });
     expect(subWhere).toHaveBeenCalledWith({ userId: "auth0|household-owner" });
     expect(subCreate).not.toHaveBeenCalled();
+    expect(dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it("useSubscription with includeQuota: true computes quota for subscribed household owner and serializes strictly to percentUsed", async () => {
+    const householdId = "00000000-0000-4000-8000-000000000001";
+    const ownerSub: SubscriptionRecord = {
+      userId: "auth0|household-owner",
+      plan: "subscriber",
+      stripeCustomerId: "cus_123",
+      stripeSubscriptionId: "sub_123",
+      currentPeriodEnd: "2027-01-16T00:00:00.000Z",
+      createdAt: "2026-12-16T00:00:00.000Z",
+      updatedAt: "2026-12-16T00:00:00.000Z",
+    };
+    const dispose = vi.fn();
+    const rawSqlCalls: Array<{ sql: string; params: unknown[] }> = [];
+    const query = vi.fn().mockResolvedValue([{ userUsed: 250, globalFreeUsed: 0 }]);
+
+    vi.spyOn(dbModule, "createRequestDb").mockReturnValueOnce({
+      db: {
+        client: {
+          orm: {
+            public: {
+              Household: {
+                where: vi.fn().mockReturnValue({
+                  first: vi.fn().mockResolvedValue({
+                    id: householdId,
+                    name: "Shared Household",
+                    ownerId: "auth0|household-owner",
+                  }),
+                }),
+              },
+              Subscription: {
+                where: vi.fn().mockReturnValue({ first: vi.fn().mockResolvedValue(ownerSub) }),
+              },
+            },
+          },
+          raw: {
+            sql: (strings: TemplateStringsArray, ...params: unknown[]) => {
+              const plan = { sql: strings.join("?"), params };
+              rawSqlCalls.push(plan);
+              return {
+                returnsRow: () => ({
+                  build: () => plan,
+                }),
+              };
+            },
+          },
+          runtime: () => ({ query }),
+        } as unknown as DbClient,
+      },
+      isConnected: () => false,
+      dispose,
+    });
+
+    const mockEvent = { context: { params: { householdId } } } as unknown as H3Event;
+    const handler = defineHouseholdApiHandler(async (_event, ctx) => {
+      const sub = await ctx.useSubscription({ includeQuota: true });
+      expect(sub.quota).not.toBeNull();
+      expect(sub.quota!.total).toBe(1000);
+      expect(sub.quota!.used).toBe(250);
+      expect(sub.quota!.remaining()).toBe(750);
+      expect(sub.quota!.asPercentUsed()).toBe(0.25);
+      expect(sub.quota!.toJSON()).toEqual({ percentUsed: 0.25 });
+      expect(JSON.parse(JSON.stringify(sub.quota))).toEqual({ percentUsed: 0.25 });
+      return sub.quota;
+    });
+
+    await expect(handler(mockEvent)).resolves.toMatchObject({ total: 1000, used: 250 });
+    expect(rawSqlCalls).toHaveLength(1);
+    expect(rawSqlCalls[0]!.sql).toContain("public.get_feature_usage_totals");
+    expect(rawSqlCalls[0]!.params).toEqual(["auth0|household-owner", householdId, "subscriber"]);
+    expect(dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it("useSubscription with includeQuota: true clamps unsubscribed total by remaining global free usage", async () => {
+    const freeSub: SubscriptionRecord = {
+      userId: "auth0|test-user",
+      plan: null,
+      stripeCustomerId: null,
+      stripeSubscriptionId: null,
+      currentPeriodEnd: null,
+      createdAt: "2026-12-16T00:00:00.000Z",
+      updatedAt: "2026-12-16T00:00:00.000Z",
+    };
+    const dispose = vi.fn();
+    const query = vi.fn().mockResolvedValue([{ userUsed: 10, globalFreeUsed: 4992 }]);
+
+    vi.spyOn(dbModule, "createRequestDb").mockReturnValueOnce({
+      db: {
+        client: {
+          orm: {
+            public: {
+              Subscription: {
+                where: vi.fn().mockReturnValue({ first: vi.fn().mockResolvedValue(freeSub) }),
+              },
+            },
+          },
+          raw: {
+            sql: () => ({
+              returnsRow: () => ({
+                build: () => ({}),
+              }),
+            }),
+          },
+          runtime: () => ({ query }),
+        } as unknown as DbClient,
+      },
+      isConnected: () => false,
+      dispose,
+    });
+
+    const mockEvent = { context: {} } as unknown as H3Event;
+    const handler = defineApiHandler(async (_event, ctx) => {
+      const sub = await ctx.useSubscription({ includeQuota: true });
+      // freeTierMaxQuota = 50, globalFreeMaxQuota = 5000, globalFreeUsed = 4992 -> remaining global = 8
+      // total = min(50, 10 + 8) = 18
+      expect(sub.quota!.total).toBe(18);
+      expect(sub.quota!.used).toBe(10);
+      expect(sub.quota!.remaining()).toBe(8);
+      expect(sub.quota!.asPercentUsed()).toBeCloseTo(10 / 18);
+      return { ok: true };
+    });
+
+    await expect(handler(mockEvent)).resolves.toEqual({ ok: true });
+    expect(dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it("consumeQuota atomically records usage and returns an idempotent undo helper", async () => {
+    const freeSub: SubscriptionRecord = {
+      userId: "auth0|test-user",
+      plan: null,
+      stripeCustomerId: null,
+      stripeSubscriptionId: null,
+      currentPeriodEnd: null,
+      createdAt: "2026-12-16T00:00:00.000Z",
+      updatedAt: "2026-12-16T00:00:00.000Z",
+    };
+    const createdUsageId = "11111111-1111-4111-8111-111111111111";
+    const dispose = vi.fn();
+    const rawSqlCalls: Array<{ sql: string; params: unknown[] }> = [];
+    const query = vi
+      .fn()
+      .mockResolvedValueOnce([{ success: true, usageId: createdUsageId }])
+      .mockResolvedValueOnce([{ undone: true }])
+      .mockResolvedValueOnce([{ success: false, usageId: null }]);
+
+    vi.spyOn(dbModule, "createRequestDb").mockReturnValueOnce({
+      db: {
+        client: {
+          orm: {
+            public: {
+              Subscription: {
+                where: vi.fn().mockReturnValue({ first: vi.fn().mockResolvedValue(freeSub) }),
+              },
+            },
+          },
+          raw: {
+            sql: (strings: TemplateStringsArray, ...params: unknown[]) => {
+              const plan = { sql: strings.join("?"), params };
+              rawSqlCalls.push(plan);
+              return {
+                returnsRow: () => ({
+                  build: () => plan,
+                }),
+              };
+            },
+          },
+          runtime: () => ({ query }),
+        } as unknown as DbClient,
+      },
+      isConnected: () => false,
+      dispose,
+    });
+
+    const mockEvent = { context: {} } as unknown as H3Event;
+    const handler = defineApiHandler(async (_event, ctx) => {
+      const sub = await ctx.useSubscription();
+      const firstResult = await sub.consumeQuota("image_recognition");
+      expect(firstResult.success).toBe(true);
+      expect(firstResult.usageId).toBe(createdUsageId);
+
+      // Calling undo twice only executes undo_feature_quota once
+      await firstResult.undo();
+      await firstResult.undo();
+
+      const secondResult = await sub.consumeQuota("auto_completion");
+      expect(secondResult.success).toBe(false);
+      expect(secondResult.usageId).toBeUndefined();
+      // Undo on failed consumption is a safe no-op
+      await secondResult.undo();
+
+      return { ok: true };
+    });
+
+    await expect(handler(mockEvent)).resolves.toEqual({ ok: true });
+    expect(rawSqlCalls).toHaveLength(3);
+    expect(rawSqlCalls[0]!.sql).toContain("public.consume_feature_quota");
+    expect(rawSqlCalls[0]!.params).toEqual([
+      "auth0|test-user",
+      "",
+      "image_recognition",
+      5,
+      50,
+      5000,
+      JSON.stringify({ subscriber: 1000 }),
+    ]);
+    expect(rawSqlCalls[1]!.sql).toContain("public.undo_feature_quota");
+    expect(rawSqlCalls[1]!.params).toEqual([createdUsageId]);
+    expect(rawSqlCalls[2]!.sql).toContain("public.consume_feature_quota");
+    expect(rawSqlCalls[2]!.params).toEqual([
+      "auth0|test-user",
+      "",
+      "auto_completion",
+      1,
+      50,
+      5000,
+      JSON.stringify({ subscriber: 1000 }),
+    ]);
     expect(dispose).toHaveBeenCalledTimes(1);
   });
 });

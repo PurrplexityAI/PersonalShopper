@@ -1,8 +1,15 @@
 import type { H3Event } from "h3";
-import type { FeatureCode, FeatureUsageEntry, PlanType } from "~~/shared/types";
+import type {
+  FeatureCode,
+  FeatureUsageEntry,
+  PlanType,
+  SubscriptionQuota,
+} from "~~/shared/types";
 
 export interface UsageConfig {
   freeTierMaxQuota: number;
+  globalFreeMaxQuota: number;
+  planQuotas: Readonly<Record<PlanType, number>>;
   featureWeights: Readonly<Record<FeatureCode, number>>;
 }
 
@@ -14,6 +21,10 @@ export function getUsageConfig(event?: H3Event): UsageConfig {
   const { usage } = useRuntimeConfig(event);
   return {
     freeTierMaxQuota: Number(usage.freeTierMaxQuota),
+    globalFreeMaxQuota: Number(usage.globalFreeMaxQuota),
+    planQuotas: {
+      subscriber: Number(usage.planQuotas.subscriber),
+    },
     featureWeights: {
       image_recognition: Number(usage.featureWeights.image_recognition),
       auto_completion: Number(usage.featureWeights.auto_completion),
@@ -26,6 +37,55 @@ export function getUsageConfig(event?: H3Event): UsageConfig {
  */
 export function getFeatureWeight(feature: FeatureCode, event?: H3Event): number {
   return getUsageConfig(event).featureWeights[feature];
+}
+
+export interface CreateSubscriptionQuotaInput {
+  plan: PlanType | null;
+  userUsed: number;
+  globalFreeUsed: number;
+  config: UsageConfig;
+}
+
+/**
+ * Computes the quota telemetry view for a subscription record.
+ * - Subscribed users get the configured plan quota total.
+ * - Unsubscribed users get the smaller of the per-user free cap or
+ *   (current user usage + remaining global free usage).
+ * - Usage may exceed total; `remaining()` floors at 0 and `asPercentUsed()`
+ *   clamps safely to [0, 1] (returning 1 when total <= 0).
+ * - `toJSON()` exposes strictly `{ percentUsed }`.
+ */
+export function createSubscriptionQuota(
+  input: CreateSubscriptionQuotaInput
+): SubscriptionQuota {
+  const used = Math.max(0, input.userUsed);
+  let total: number;
+
+  if (input.plan !== null) {
+    total = Math.max(0, input.config.planQuotas[input.plan] ?? 0);
+  } else {
+    const remainingGlobal = Math.max(
+      input.config.globalFreeMaxQuota - Math.max(0, input.globalFreeUsed),
+      0
+    );
+    total = Math.max(0, Math.min(input.config.freeTierMaxQuota, used + remainingGlobal));
+  }
+
+  const remaining = () => Math.max(total - used, 0);
+  const asPercentUsed = () => {
+    if (total <= 0) {
+      return 1;
+    }
+    return Math.min(1, Math.max(0, used / total));
+  };
+
+  return {
+    total,
+    used,
+    remaining,
+    asPercentUsed,
+    toJSON: () => ({ percentUsed: asPercentUsed() }),
+  };
 }
 
 export interface BuildFeatureUsageInput {
