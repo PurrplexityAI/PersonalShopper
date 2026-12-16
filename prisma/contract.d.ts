@@ -34,9 +34,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'cc8c8c10ce0241bd5dfec44327fc47307a402281da187a2d1e701de181946b90'>;
+  StorageHashBase<'7112bfb1416086a89b7d0168429a21938d0f1f7dd5750027394fe8f70cf2e68f'>;
 export type ExecutionHash =
-  ExecutionHashBase<'e87b286a4faefdd661e419ee6db56bab4b5a80134519031c597fd313e5a8a6c6'>;
+  ExecutionHashBase<'b31c13e3b1bd09a9d47828b8af287083018c5a9f20d46316e1d22cf0bc3bc11a'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -250,6 +250,16 @@ type DefaultLiteralValue<CodecId extends string, Encoded> = CodecId extends keyo
 
 export type FieldOutputTypes = {
   readonly public: {
+    readonly FeatureUsage: {
+      readonly billingUserId: CodecTypes['pg/text@1']['output'];
+      readonly consumingUserId: CodecTypes['pg/text@1']['output'];
+      readonly cost: CodecTypes['pg/int4@1']['output'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly feature: 'image_recognition' | 'auto_completion';
+      readonly householdId: CodecTypes['pg/uuid@1']['output'] | null;
+      readonly id: CodecTypes['pg/uuid@1']['output'];
+      readonly plan: 'subscriber' | null;
+    };
     readonly Household: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly createdBy: CodecTypes['pg/text@1']['output'];
@@ -313,10 +323,29 @@ export type FieldOutputTypes = {
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly updatedBy: CodecTypes['pg/text@1']['output'];
     };
+    readonly Subscription: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly currentPeriodEnd: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly plan: 'subscriber' | null;
+      readonly stripeCustomerId: CodecTypes['pg/text@1']['output'] | null;
+      readonly stripeSubscriptionId: CodecTypes['pg/text@1']['output'] | null;
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly userId: CodecTypes['pg/text@1']['output'];
+    };
   };
 };
 export type FieldInputTypes = {
   readonly public: {
+    readonly FeatureUsage: {
+      readonly billingUserId: CodecTypes['pg/text@1']['input'];
+      readonly consumingUserId: CodecTypes['pg/text@1']['input'];
+      readonly cost: CodecTypes['pg/int4@1']['input'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly feature: 'image_recognition' | 'auto_completion';
+      readonly householdId: CodecTypes['pg/uuid@1']['input'] | null;
+      readonly id: CodecTypes['pg/uuid@1']['input'];
+      readonly plan: 'subscriber' | null;
+    };
     readonly Household: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly createdBy: CodecTypes['pg/text@1']['input'];
@@ -379,12 +408,31 @@ export type FieldInputTypes = {
       readonly unit: CodecTypes['pg/text@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly updatedBy: CodecTypes['pg/text@1']['input'];
+    };
+    readonly Subscription: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly currentPeriodEnd: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly plan: 'subscriber' | null;
+      readonly stripeCustomerId: CodecTypes['pg/text@1']['input'] | null;
+      readonly stripeSubscriptionId: CodecTypes['pg/text@1']['input'] | null;
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly userId: CodecTypes['pg/text@1']['input'];
     };
   };
 };
 export type StorageColumnTypes = {
   readonly __unbound__: {};
   readonly public: {
+    readonly feature_usage: {
+      readonly billingUserId: CodecTypes['pg/text@1']['output'];
+      readonly consumingUserId: CodecTypes['pg/text@1']['output'];
+      readonly cost: CodecTypes['pg/int4@1']['output'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly feature: 'image_recognition' | 'auto_completion';
+      readonly householdId: CodecTypes['pg/uuid@1']['output'] | null;
+      readonly id: CodecTypes['pg/uuid@1']['output'];
+      readonly plan: 'subscriber' | null;
+    };
     readonly household_invites: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly createdBy: CodecTypes['pg/text@1']['output'];
@@ -448,11 +496,30 @@ export type StorageColumnTypes = {
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly updatedBy: CodecTypes['pg/text@1']['output'];
     };
+    readonly subscriptions: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly currentPeriodEnd: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly plan: 'subscriber' | null;
+      readonly stripeCustomerId: CodecTypes['pg/text@1']['output'] | null;
+      readonly stripeSubscriptionId: CodecTypes['pg/text@1']['output'] | null;
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly userId: CodecTypes['pg/text@1']['output'];
+    };
   };
 };
 export type StorageColumnInputTypes = {
   readonly __unbound__: {};
   readonly public: {
+    readonly feature_usage: {
+      readonly billingUserId: CodecTypes['pg/text@1']['input'];
+      readonly consumingUserId: CodecTypes['pg/text@1']['input'];
+      readonly cost: CodecTypes['pg/int4@1']['input'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly feature: 'image_recognition' | 'auto_completion';
+      readonly householdId: CodecTypes['pg/uuid@1']['input'] | null;
+      readonly id: CodecTypes['pg/uuid@1']['input'];
+      readonly plan: 'subscriber' | null;
+    };
     readonly household_invites: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly createdBy: CodecTypes['pg/text@1']['input'];
@@ -516,10 +583,31 @@ export type StorageColumnInputTypes = {
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly updatedBy: CodecTypes['pg/text@1']['input'];
     };
+    readonly subscriptions: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly currentPeriodEnd: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly plan: 'subscriber' | null;
+      readonly stripeCustomerId: CodecTypes['pg/text@1']['input'] | null;
+      readonly stripeSubscriptionId: CodecTypes['pg/text@1']['input'] | null;
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly userId: CodecTypes['pg/text@1']['input'];
+    };
   };
 };
 
 export namespace Models {
+  export type public_FeatureUsage = {
+    billingUserId: CodecTypes['pg/text@1']['output'];
+    consumingUserId: CodecTypes['pg/text@1']['output'];
+    cost: CodecTypes['pg/int4@1']['output'];
+    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    feature: 'image_recognition' | 'auto_completion';
+    householdId: CodecTypes['pg/uuid@1']['output'] | null;
+    id: CodecTypes['pg/uuid@1']['output'];
+    plan: 'subscriber' | null;
+    household: public_Household | null;
+    readonly [RelationKeys]?: 'household';
+  };
   export type public_Household = {
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
     createdBy: CodecTypes['pg/text@1']['output'];
@@ -593,15 +681,27 @@ export namespace Models {
     household: public_Household;
     readonly [RelationKeys]?: 'household';
   };
+  export type public_Subscription = {
+    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    currentPeriodEnd: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    plan: 'subscriber' | null;
+    stripeCustomerId: CodecTypes['pg/text@1']['output'] | null;
+    stripeSubscriptionId: CodecTypes['pg/text@1']['output'] | null;
+    updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    userId: CodecTypes['pg/text@1']['output'];
+    readonly [RelationKeys]?: never;
+  };
 }
 
 export declare const models: {
   public: {
+    FeatureUsage: Models.public_FeatureUsage;
     Household: Models.public_Household;
     HouseholdInvite: Models.public_HouseholdInvite;
     HouseholdMember: Models.public_HouseholdMember;
     OnboardingCompletion: Models.public_OnboardingCompletion;
     PantryItem: Models.public_PantryItem;
+    Subscription: Models.public_Subscription;
   };
 };
 
@@ -628,6 +728,87 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly feature_usage: {
+              columns: {
+                readonly billingUserId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly consumingUserId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly cost: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly feature: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly householdId: {
+                  readonly nativeType: 'uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                };
+                readonly id: {
+                  readonly nativeType: 'uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                };
+                readonly plan: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'feature_usage_billingUserId_idx_d8662082';
+                  readonly prefix: 'feature_usage_billingUserId_idx';
+                  readonly columns: readonly ['billingUserId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'feature_usage_consumingUserId_idx_ccad5d6e';
+                  readonly prefix: 'feature_usage_consumingUserId_idx';
+                  readonly columns: readonly ['consumingUserId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'feature_usage_householdId_idx_fb33d798';
+                  readonly prefix: 'feature_usage_householdId_idx';
+                  readonly columns: readonly ['householdId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'feature_usage';
+                    readonly columns: readonly ['householdId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'households';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly household_invites: {
               columns: {
                 readonly createdAt: {
@@ -1091,6 +1272,61 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly subscriptions: {
+              columns: {
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly currentPeriodEnd: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                };
+                readonly plan: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly stripeCustomerId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly stripeSubscriptionId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly updatedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly userId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['userId'] };
+              uniques: readonly [
+                { readonly columns: readonly ['stripeCustomerId'] },
+                { readonly columns: readonly ['stripeSubscriptionId'] },
+              ];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
+          };
+          readonly valueSet: {
+            readonly Feature: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['image_recognition', 'auto_completion'];
+            };
+            readonly Plan: { readonly kind: 'valueSet'; readonly values: readonly ['subscriber'] };
           };
         };
       };
@@ -1102,6 +1338,10 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly feature_usage: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'FeatureUsage';
+    };
     readonly household_invites: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'HouseholdInvite';
@@ -1122,11 +1362,82 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'PantryItem';
     };
+    readonly subscriptions: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'Subscription';
+    };
   };
   readonly domain: {
     readonly namespaces: {
       readonly public: {
         readonly models: {
+          readonly FeatureUsage: {
+            readonly fields: {
+              readonly billingUserId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly consumingUserId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly cost: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly feature: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly householdId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly plan: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly household: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Household';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['householdId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'feature_usage';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly billingUserId: { readonly column: 'billingUserId' };
+                readonly consumingUserId: { readonly column: 'consumingUserId' };
+                readonly cost: { readonly column: 'cost' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly feature: { readonly column: 'feature' };
+                readonly householdId: { readonly column: 'householdId' };
+                readonly id: { readonly column: 'id' };
+                readonly plan: { readonly column: 'plan' };
+              };
+            };
+          };
           readonly Household: {
             readonly fields: {
               readonly createdAt: {
@@ -1553,6 +1864,76 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly Subscription: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly currentPeriodEnd: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly plan: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly stripeCustomerId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly stripeSubscriptionId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'subscriptions';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly currentPeriodEnd: { readonly column: 'currentPeriodEnd' };
+                readonly plan: { readonly column: 'plan' };
+                readonly stripeCustomerId: { readonly column: 'stripeCustomerId' };
+                readonly stripeSubscriptionId: { readonly column: 'stripeSubscriptionId' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
+        };
+        readonly enum: {
+          readonly Feature: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'image_recognition'; readonly value: 'image_recognition' },
+              { readonly name: 'auto_completion'; readonly value: 'auto_completion' },
+            ];
+          };
+          readonly Plan: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'subscriber'; readonly value: 'subscriber' },
+            ];
+          };
         };
       };
     };
@@ -1582,6 +1963,14 @@ type ContractBase = Omit<
     readonly executionHash: ExecutionHash;
     readonly mutations: {
       readonly defaults: readonly [
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly column: 'id';
+            readonly namespace: 'public';
+            readonly table: 'feature_usage';
+          };
+        },
         {
           readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
           readonly ref: {

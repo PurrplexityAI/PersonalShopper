@@ -6,6 +6,7 @@ import {
   type EventHandlerRequest,
   type H3Event,
 } from "h3";
+import type { SubscriptionRecord } from "~~/shared/types";
 import { resolveAuth } from "./auth";
 import { createRequestDb, type AppDb, type RequestDbContext } from "./db";
 import { PrismaPantryRepository } from "./prismaRepository";
@@ -20,14 +21,14 @@ export interface ApiHandlerOptions {
 export interface ApiContext {
   userId: string | null;
   db: AppDb;
+  useSubscription: () => Promise<SubscriptionRecord>;
 }
 
 export interface HouseholdAppDb extends AppDb {
   readonly pantryRepository: PantryRepository;
 }
 
-export interface HouseholdApiContext {
-  userId: string | null;
+export interface HouseholdApiContext extends ApiContext {
   householdId: string;
   db: HouseholdAppDb;
 }
@@ -74,6 +75,57 @@ async function withRequestDb<T>(
   }
 }
 
+function isUniqueViolation(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const code = (err as { code?: unknown }).code;
+  if (code === "23505") return true;
+  const cause = (err as { cause?: unknown }).cause;
+  return isUniqueViolation(cause);
+}
+
+function createUseSubscription(
+  callerUserId: string | null,
+  billingUserId: string | null,
+  db: AppDb
+): () => Promise<SubscriptionRecord> {
+  let pending: Promise<SubscriptionRecord> | null = null;
+
+  return () => {
+    if (!callerUserId || !billingUserId) {
+      return Promise.reject(new Error("useSubscription requires an authenticated user"));
+    }
+
+    if (!pending) {
+      pending = (async () => {
+        const existing = await db.client.orm.public.Subscription.where({
+          userId: billingUserId,
+        }).first();
+        if (existing) {
+          return existing;
+        }
+
+        try {
+          return await db.client.orm.public.Subscription.create({
+            userId: billingUserId,
+          });
+        } catch (err) {
+          if (isUniqueViolation(err)) {
+            const retried = await db.client.orm.public.Subscription.where({
+              userId: billingUserId,
+            }).first();
+            if (retried) {
+              return retried;
+            }
+          }
+          throw err;
+        }
+      })();
+    }
+
+    return pending;
+  };
+}
+
 /**
  * Wraps a Nitro event handler with authentication enforcement and a lazy,
  * request-scoped AppDb container whose connection is cleaned up automatically.
@@ -85,7 +137,11 @@ export function defineApiHandler<T = unknown>(
   return defineEventHandler(async (event) => {
     const userId = await resolveAuthorizedUser(event, options);
     return withRequestDb(event, { userId }, (db) =>
-      handler(event, { userId, db })
+      handler(event, {
+        userId,
+        db,
+        useSubscription: createUseSubscription(userId, userId, db),
+      })
     );
   });
 }
@@ -136,6 +192,7 @@ export function defineHouseholdApiHandler<T = unknown>(
           client: db.client,
           pantryRepository,
         },
+        useSubscription: createUseSubscription(userId, household.ownerId, db),
       });
     });
   });

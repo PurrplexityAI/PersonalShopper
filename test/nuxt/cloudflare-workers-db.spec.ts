@@ -11,6 +11,7 @@ import {
 import * as dbModule from "~~/server/utils/db";
 import * as authModule from "~~/server/utils/auth";
 import { defineApiHandler, defineHouseholdApiHandler } from "~~/server/utils/apiHandler";
+import type { SubscriptionRecord } from "~~/shared/types";
 
 vi.mock("~~/server/utils/auth", { spy: true });
 vi.mock("~~/server/utils/db", { spy: true });
@@ -413,6 +414,129 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
     expect(createRequestDbSpy).toHaveBeenCalledWith(mockEvent, {
       userId: "auth0|test-user",
     });
+    expect(dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it("useSubscription upserts and returns the caller subscription in defineApiHandler", async () => {
+    const dispose = vi.fn();
+    const subRow: SubscriptionRecord = {
+      userId: "auth0|test-user",
+      plan: null,
+      stripeCustomerId: null,
+      stripeSubscriptionId: null,
+      currentPeriodEnd: null,
+      createdAt: "2026-12-16T00:00:00.000Z",
+      updatedAt: "2026-12-16T00:00:00.000Z",
+    };
+    const first = vi.fn().mockResolvedValue(null);
+    const where = vi.fn().mockReturnValue({ first });
+    const create = vi.fn().mockResolvedValue(subRow);
+
+    vi.spyOn(dbModule, "createRequestDb").mockReturnValueOnce({
+      db: {
+        client: {
+          orm: {
+            public: {
+              Subscription: { where, create },
+            },
+          },
+        } as unknown as DbClient,
+      },
+      isConnected: () => false,
+      dispose,
+    });
+
+    const mockEvent = { context: {} } as unknown as H3Event;
+    const handler = defineApiHandler(async (_event, ctx) => {
+      const s1 = await ctx.useSubscription();
+      const s2 = await ctx.useSubscription();
+      expect(s1).toEqual(subRow);
+      expect(s2).toEqual(subRow);
+      return { ok: true };
+    });
+
+    await expect(handler(mockEvent)).resolves.toEqual({ ok: true });
+    expect(where).toHaveBeenCalledTimes(1);
+    expect(where).toHaveBeenCalledWith({ userId: "auth0|test-user" });
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledWith({ userId: "auth0|test-user" });
+    expect(dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it("useSubscription throws an Error when called on an anonymous request", async () => {
+    vi.spyOn(authModule, "resolveAuth").mockResolvedValueOnce({ userId: null });
+    const dispose = vi.fn();
+    vi.spyOn(dbModule, "createRequestDb").mockReturnValueOnce({
+      db: { client: {} as unknown as DbClient },
+      isConnected: () => false,
+      dispose,
+    });
+
+    const mockEvent = { context: {} } as unknown as H3Event;
+    const handler = defineApiHandler(
+      async (_event, ctx) => {
+        await ctx.useSubscription();
+      },
+      { allowAnonymous: true }
+    );
+
+    await expect(handler(mockEvent)).rejects.toThrow("useSubscription requires an authenticated user");
+    expect(dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it("useSubscription in defineHouseholdApiHandler resolves the household owner subscription", async () => {
+    const householdId = "00000000-0000-4000-8000-000000000001";
+    const ownerSub = {
+      userId: "auth0|household-owner",
+      plan: "subscriber" as const,
+      stripeCustomerId: "cus_123",
+      stripeSubscriptionId: "sub_123",
+      currentPeriodEnd: "2027-01-16T00:00:00.000Z",
+      createdAt: "2026-12-16T00:00:00.000Z",
+      updatedAt: "2026-12-16T00:00:00.000Z",
+    };
+    const dispose = vi.fn();
+    const subFirst = vi.fn().mockResolvedValue(ownerSub);
+    const subWhere = vi.fn().mockReturnValue({ first: subFirst });
+    const subCreate = vi.fn();
+
+    vi.spyOn(dbModule, "createRequestDb").mockReturnValueOnce({
+      db: {
+        client: {
+          orm: {
+            public: {
+              Household: {
+                where: vi.fn().mockReturnValue({
+                  first: vi.fn().mockResolvedValue({
+                    id: householdId,
+                    name: "Shared Household",
+                    ownerId: "auth0|household-owner",
+                  }),
+                }),
+              },
+              Subscription: {
+                where: subWhere,
+                create: subCreate,
+              },
+            },
+          },
+        } as unknown as DbClient,
+      },
+      isConnected: () => false,
+      dispose,
+    });
+
+    const mockEvent = { context: { params: { householdId } } } as unknown as H3Event;
+    const handler = defineHouseholdApiHandler(async (_event, ctx) => {
+      expect(ctx.userId).toBe("auth0|test-user");
+      const sub = await ctx.useSubscription();
+      expect(sub).toEqual(ownerSub);
+      return { plan: sub.plan };
+    });
+
+    await expect(handler(mockEvent)).resolves.toEqual({ plan: "subscriber" });
+    expect(subWhere).toHaveBeenCalledWith({ userId: "auth0|household-owner" });
+    expect(subCreate).not.toHaveBeenCalled();
     expect(dispose).toHaveBeenCalledTimes(1);
   });
 });

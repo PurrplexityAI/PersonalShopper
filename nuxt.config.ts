@@ -7,6 +7,13 @@ export default defineNuxtConfig({
   },
   compatibilityDate: "2026-09-25",
   runtimeConfig: {
+    usage: {
+      freeTierMaxQuota: 50,
+      featureWeights: {
+        image_recognition: 5,
+        auto_completion: 1,
+      },
+    },
     public: {
       auth0: {
         domain: "",

@@ -179,3 +179,72 @@ policy_insert onboarding_completion_insert {
   target    = OnboardingCompletion
   withCheck = "\"createdBy\" = NULLIF(current_setting('app.user_id', true), '') AND ((\"scope\" = 'user' AND \"userId\" = NULLIF(current_setting('app.user_id', true), '') AND \"householdId\" IS NULL) OR (\"scope\" = 'household' AND \"userId\" IS NULL AND \"householdId\" IS NOT NULL AND EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = onboarding_completions.\"householdId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))))"
 }
+
+enum Plan {
+  @@type("pg/text@1")
+  subscriber = "subscriber"
+}
+
+enum Feature {
+  @@type("pg/text@1")
+  image_recognition = "image_recognition"
+  auto_completion   = "auto_completion"
+}
+
+model Subscription {
+  userId               String             @id
+  plan                 Plan?
+  stripeCustomerId     String?            @unique
+  stripeSubscriptionId String?            @unique
+  currentPeriodEnd     TimestamptzString?
+  createdAt            TimestamptzString  @default(now())
+  updatedAt            TimestamptzString  @default(now())
+
+  @@map("subscriptions")
+  @@rls
+}
+
+policy_select subscription_own_or_household_owner_select {
+  target = Subscription
+  using  = "\"userId\" = NULLIF(current_setting('app.user_id', true), '') OR EXISTS (SELECT 1 FROM public.households h JOIN public.household_members hm ON hm.\"householdId\" = h.id WHERE h.\"ownerId\" = subscriptions.\"userId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))"
+}
+
+policy_insert subscription_own_or_household_owner_free_insert {
+  target    = Subscription
+  withCheck = "NULLIF(current_setting('app.user_id', true), '') IS NOT NULL AND \"plan\" IS NULL AND (\"userId\" = NULLIF(current_setting('app.user_id', true), '') OR EXISTS (SELECT 1 FROM public.households h JOIN public.household_members hm ON hm.\"householdId\" = h.id WHERE h.\"ownerId\" = subscriptions.\"userId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), '')))"
+}
+
+policy_update subscription_own_update {
+  target    = Subscription
+  using     = "\"userId\" = NULLIF(current_setting('app.user_id', true), '')"
+  withCheck = "\"userId\" = NULLIF(current_setting('app.user_id', true), '')"
+}
+
+model FeatureUsage {
+  id              Uuid              @id @default(uuid())
+  billingUserId   String
+  consumingUserId String
+  householdId     Uuid?
+  plan            Plan?
+  feature         Feature
+  cost            Int
+  createdAt       TimestamptzString @default(now())
+
+  household       Household?        @relation(fields: [householdId], references: [id], onDelete: SetNull)
+
+  @@index([billingUserId])
+  @@index([consumingUserId])
+  @@index([householdId])
+  @@map("feature_usage")
+  @@rls
+}
+
+policy_select feature_usage_billing_or_consumer_select {
+  target = FeatureUsage
+  using  = "\"billingUserId\" = NULLIF(current_setting('app.user_id', true), '') OR \"consumingUserId\" = NULLIF(current_setting('app.user_id', true), '')"
+}
+
+policy_insert feature_usage_consumer_insert {
+  target    = FeatureUsage
+  withCheck = "\"consumingUserId\" = NULLIF(current_setting('app.user_id', true), '') AND ((\"householdId\" IS NULL AND \"billingUserId\" = NULLIF(current_setting('app.user_id', true), '')) OR (\"householdId\" IS NOT NULL AND EXISTS (SELECT 1 FROM public.households h JOIN public.household_members hm ON hm.\"householdId\" = h.id WHERE h.id = feature_usage.\"householdId\" AND h.\"ownerId\" = feature_usage.\"billingUserId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))))"
+}

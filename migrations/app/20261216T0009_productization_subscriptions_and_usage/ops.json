@@ -1,0 +1,616 @@
+[
+  {
+    "id": "table.feature_usage",
+    "label": "Create table \"feature_usage\"",
+    "summary": "Creates table \"feature_usage\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "feature_usage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"feature_usage\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feature_usage\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"feature_usage\"",
+        "sql": "CREATE TABLE \"public\".\"feature_usage\" (\n  \"billingUserId\" text NOT NULL,\n  \"consumingUserId\" text NOT NULL,\n  \"cost\" int4 NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"feature\" text NOT NULL,\n  \"householdId\" uuid,\n  \"id\" uuid NOT NULL,\n  \"plan\" text,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"feature_usage_feature_check_eeb981bd\" CHECK (\"feature\" IN ('image_recognition', 'auto_completion')),\n  CONSTRAINT \"feature_usage_plan_check_1d8f09ee\" CHECK (\"plan\" IN ('subscriber'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"feature_usage\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feature_usage\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.subscriptions",
+    "label": "Create table \"subscriptions\"",
+    "summary": "Creates table \"subscriptions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "subscriptions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"subscriptions\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"subscriptions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"subscriptions\"",
+        "sql": "CREATE TABLE \"public\".\"subscriptions\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"currentPeriodEnd\" timestamptz,\n  \"plan\" text,\n  \"stripeCustomerId\" text,\n  \"stripeSubscriptionId\" text,\n  \"updatedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"userId\" text NOT NULL,\n  PRIMARY KEY (\"userId\"),\n  CONSTRAINT \"subscriptions_plan_check_1d8f09ee\" CHECK (\"plan\" IN ('subscriber'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"subscriptions\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"subscriptions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.subscriptions.subscriptions_stripeCustomerId_key",
+    "label": "Add unique constraint on \"subscriptions\" (stripeCustomerId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "subscriptions_stripeCustomerId_key",
+        "table": "subscriptions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"subscriptions_stripeCustomerId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "subscriptions_stripeCustomerId_key",
+          "public",
+          "\"public\".\"subscriptions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"subscriptions_stripeCustomerId_key\"",
+        "sql": "ALTER TABLE \"public\".\"subscriptions\" ADD CONSTRAINT \"subscriptions_stripeCustomerId_key\" UNIQUE (\"stripeCustomerId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"subscriptions_stripeCustomerId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "subscriptions_stripeCustomerId_key",
+          "public",
+          "\"public\".\"subscriptions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.subscriptions.subscriptions_stripeSubscriptionId_key",
+    "label": "Add unique constraint on \"subscriptions\" (stripeSubscriptionId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "subscriptions_stripeSubscriptionId_key",
+        "table": "subscriptions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"subscriptions_stripeSubscriptionId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "subscriptions_stripeSubscriptionId_key",
+          "public",
+          "\"public\".\"subscriptions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"subscriptions_stripeSubscriptionId_key\"",
+        "sql": "ALTER TABLE \"public\".\"subscriptions\" ADD CONSTRAINT \"subscriptions_stripeSubscriptionId_key\" UNIQUE (\"stripeSubscriptionId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"subscriptions_stripeSubscriptionId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "subscriptions_stripeSubscriptionId_key",
+          "public",
+          "\"public\".\"subscriptions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.feature_usage.feature_usage_billingUserId_idx_d8662082",
+    "label": "Create index \"feature_usage_billingUserId_idx_d8662082\" on \"feature_usage\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "feature_usage_billingUserId_idx_d8662082",
+        "table": "feature_usage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"feature_usage_billingUserId_idx_d8662082\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feature_usage_billingUserId_idx_d8662082\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"feature_usage_billingUserId_idx_d8662082\"",
+        "sql": "CREATE INDEX \"feature_usage_billingUserId_idx_d8662082\" ON \"public\".\"feature_usage\" (\"billingUserId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"feature_usage_billingUserId_idx_d8662082\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feature_usage_billingUserId_idx_d8662082\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.feature_usage.feature_usage_consumingUserId_idx_ccad5d6e",
+    "label": "Create index \"feature_usage_consumingUserId_idx_ccad5d6e\" on \"feature_usage\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "feature_usage_consumingUserId_idx_ccad5d6e",
+        "table": "feature_usage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"feature_usage_consumingUserId_idx_ccad5d6e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feature_usage_consumingUserId_idx_ccad5d6e\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"feature_usage_consumingUserId_idx_ccad5d6e\"",
+        "sql": "CREATE INDEX \"feature_usage_consumingUserId_idx_ccad5d6e\" ON \"public\".\"feature_usage\" (\"consumingUserId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"feature_usage_consumingUserId_idx_ccad5d6e\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feature_usage_consumingUserId_idx_ccad5d6e\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.feature_usage.feature_usage_householdId_idx_fb33d798",
+    "label": "Create index \"feature_usage_householdId_idx_fb33d798\" on \"feature_usage\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "feature_usage_householdId_idx_fb33d798",
+        "table": "feature_usage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"feature_usage_householdId_idx_fb33d798\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feature_usage_householdId_idx_fb33d798\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"feature_usage_householdId_idx_fb33d798\"",
+        "sql": "CREATE INDEX \"feature_usage_householdId_idx_fb33d798\" ON \"public\".\"feature_usage\" (\"householdId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"feature_usage_householdId_idx_fb33d798\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"feature_usage_householdId_idx_fb33d798\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.feature_usage.feature_usage_householdId_fkey",
+    "label": "Add foreign key \"feature_usage_householdId_fkey\" on \"feature_usage\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "feature_usage_householdId_fkey",
+        "table": "feature_usage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"feature_usage_householdId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "feature_usage_householdId_fkey",
+          "public",
+          "\"public\".\"feature_usage\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"feature_usage_householdId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"feature_usage\"\nADD CONSTRAINT \"feature_usage_householdId_fkey\"\nFOREIGN KEY (\"householdId\")\nREFERENCES \"public\".\"households\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"feature_usage_householdId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "feature_usage_householdId_fkey",
+          "public",
+          "\"public\".\"feature_usage\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rowLevelSecurity.public.feature_usage",
+    "label": "Enable row-level security on \"feature_usage\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rowLevelSecurity",
+        "name": "feature_usage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check RLS is not already enabled on \"feature_usage\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND NOT (\"c\".\"relrowsecurity\"))) AS \"result\"",
+        "params": [
+          "public",
+          "feature_usage"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "enable row-level security on \"feature_usage\"",
+        "sql": "ALTER TABLE \"public\".\"feature_usage\" ENABLE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify row-level security is enabled on \"feature_usage\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"c\".\"relrowsecurity\")) AS \"result\"",
+        "params": [
+          "public",
+          "feature_usage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rowLevelSecurity.public.subscriptions",
+    "label": "Enable row-level security on \"subscriptions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rowLevelSecurity",
+        "name": "subscriptions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check RLS is not already enabled on \"subscriptions\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND NOT (\"c\".\"relrowsecurity\"))) AS \"result\"",
+        "params": [
+          "public",
+          "subscriptions"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "enable row-level security on \"subscriptions\"",
+        "sql": "ALTER TABLE \"public\".\"subscriptions\" ENABLE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify row-level security is enabled on \"subscriptions\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"c\".\"relrowsecurity\")) AS \"result\"",
+        "params": [
+          "public",
+          "subscriptions"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.feature_usage.feature_usage_billing_or_consumer_select_1b0fe64f",
+    "label": "Create RLS policy \"feature_usage_billing_or_consumer_select_1b0fe64f\" on \"feature_usage\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "feature_usage_billing_or_consumer_select_1b0fe64f",
+        "table": "feature_usage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"feature_usage_billing_or_consumer_select_1b0fe64f\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "feature_usage",
+          "feature_usage_billing_or_consumer_select_1b0fe64f"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"feature_usage_billing_or_consumer_select_1b0fe64f\"",
+        "sql": "CREATE POLICY \"feature_usage_billing_or_consumer_select_1b0fe64f\" ON \"public\".\"feature_usage\" AS PERMISSIVE FOR SELECT TO PUBLIC USING (\"billingUserId\" = NULLIF(current_setting('app.user_id', true), '') OR \"consumingUserId\" = NULLIF(current_setting('app.user_id', true), ''))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"feature_usage_billing_or_consumer_select_1b0fe64f\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "feature_usage",
+          "feature_usage_billing_or_consumer_select_1b0fe64f"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.feature_usage.feature_usage_consumer_insert_991016d9",
+    "label": "Create RLS policy \"feature_usage_consumer_insert_991016d9\" on \"feature_usage\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "feature_usage_consumer_insert_991016d9",
+        "table": "feature_usage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"feature_usage_consumer_insert_991016d9\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "feature_usage",
+          "feature_usage_consumer_insert_991016d9"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"feature_usage_consumer_insert_991016d9\"",
+        "sql": "CREATE POLICY \"feature_usage_consumer_insert_991016d9\" ON \"public\".\"feature_usage\" AS PERMISSIVE FOR INSERT TO PUBLIC WITH CHECK (\"consumingUserId\" = NULLIF(current_setting('app.user_id', true), '') AND ((\"householdId\" IS NULL AND \"billingUserId\" = NULLIF(current_setting('app.user_id', true), '')) OR (\"householdId\" IS NOT NULL AND EXISTS (SELECT 1 FROM public.households h JOIN public.household_members hm ON hm.\"householdId\" = h.id WHERE h.id = feature_usage.\"householdId\" AND h.\"ownerId\" = feature_usage.\"billingUserId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), '')))))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"feature_usage_consumer_insert_991016d9\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "feature_usage",
+          "feature_usage_consumer_insert_991016d9"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.subscriptions.subscription_own_or_household_owner_free_insert_3a9e47f9",
+    "label": "Create RLS policy \"subscription_own_or_household_owner_free_insert_3a9e47f9\" on \"subscriptions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "subscription_own_or_household_owner_free_insert_3a9e47f9",
+        "table": "subscriptions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"subscription_own_or_household_owner_free_insert_3a9e47f9\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "subscriptions",
+          "subscription_own_or_household_owner_free_insert_3a9e47f9"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"subscription_own_or_household_owner_free_insert_3a9e47f9\"",
+        "sql": "CREATE POLICY \"subscription_own_or_household_owner_free_insert_3a9e47f9\" ON \"public\".\"subscriptions\" AS PERMISSIVE FOR INSERT TO PUBLIC WITH CHECK (NULLIF(current_setting('app.user_id', true), '') IS NOT NULL AND \"plan\" IS NULL AND (\"userId\" = NULLIF(current_setting('app.user_id', true), '') OR EXISTS (SELECT 1 FROM public.households h JOIN public.household_members hm ON hm.\"householdId\" = h.id WHERE h.\"ownerId\" = subscriptions.\"userId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"subscription_own_or_household_owner_free_insert_3a9e47f9\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "subscriptions",
+          "subscription_own_or_household_owner_free_insert_3a9e47f9"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.subscriptions.subscription_own_or_household_owner_select_dcc7f9f8",
+    "label": "Create RLS policy \"subscription_own_or_household_owner_select_dcc7f9f8\" on \"subscriptions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "subscription_own_or_household_owner_select_dcc7f9f8",
+        "table": "subscriptions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"subscription_own_or_household_owner_select_dcc7f9f8\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "subscriptions",
+          "subscription_own_or_household_owner_select_dcc7f9f8"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"subscription_own_or_household_owner_select_dcc7f9f8\"",
+        "sql": "CREATE POLICY \"subscription_own_or_household_owner_select_dcc7f9f8\" ON \"public\".\"subscriptions\" AS PERMISSIVE FOR SELECT TO PUBLIC USING (\"userId\" = NULLIF(current_setting('app.user_id', true), '') OR EXISTS (SELECT 1 FROM public.households h JOIN public.household_members hm ON hm.\"householdId\" = h.id WHERE h.\"ownerId\" = subscriptions.\"userId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), '')))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"subscription_own_or_household_owner_select_dcc7f9f8\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "subscriptions",
+          "subscription_own_or_household_owner_select_dcc7f9f8"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.subscriptions.subscription_own_update_c07d6133",
+    "label": "Create RLS policy \"subscription_own_update_c07d6133\" on \"subscriptions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "subscription_own_update_c07d6133",
+        "table": "subscriptions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"subscription_own_update_c07d6133\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "subscriptions",
+          "subscription_own_update_c07d6133"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"subscription_own_update_c07d6133\"",
+        "sql": "CREATE POLICY \"subscription_own_update_c07d6133\" ON \"public\".\"subscriptions\" AS PERMISSIVE FOR UPDATE TO PUBLIC USING (\"userId\" = NULLIF(current_setting('app.user_id', true), '')) WITH CHECK (\"userId\" = NULLIF(current_setting('app.user_id', true), ''))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"subscription_own_update_c07d6133\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "subscriptions",
+          "subscription_own_update_c07d6133"
+        ]
+      }
+    ]
+  }
+]

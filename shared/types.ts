@@ -114,3 +114,27 @@ export interface CompleteOnboardingRequestDto {
   screenId: string;
   scope: OnboardingScope;
 }
+
+export type PlanType = "subscriber";
+
+export type FeatureCode = "image_recognition" | "auto_completion";
+
+export interface SubscriptionRecord {
+  userId: string;
+  plan: PlanType | null;
+  stripeCustomerId: string | null;
+  stripeSubscriptionId: string | null;
+  currentPeriodEnd: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FeatureUsageEntry {
+  id: string;
+  billingUserId: string;
+  consumingUserId: string;
+  householdId: string | null;
+  plan: PlanType | null;
+  feature: FeatureCode;
+  cost: number;
+}

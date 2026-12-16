@@ -4,6 +4,10 @@
   "target": "postgres",
   "profileHash": "3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2",
   "roots": {
+    "feature_usage": {
+      "model": "FeatureUsage",
+      "namespace": "public"
+    },
     "household_invites": {
       "model": "HouseholdInvite",
       "namespace": "public"
@@ -23,12 +27,160 @@
     "pantry_items": {
       "model": "PantryItem",
       "namespace": "public"
+    },
+    "subscriptions": {
+      "model": "Subscription",
+      "namespace": "public"
     }
   },
   "domain": {
     "namespaces": {
       "public": {
+        "enum": {
+          "Feature": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "image_recognition",
+                "value": "image_recognition"
+              },
+              {
+                "name": "auto_completion",
+                "value": "auto_completion"
+              }
+            ]
+          },
+          "Plan": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "subscriber",
+                "value": "subscriber"
+              }
+            ]
+          }
+        },
         "models": {
+          "FeatureUsage": {
+            "fields": {
+              "billingUserId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "consumingUserId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "cost": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "feature": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "Feature",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "householdId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "plan": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "Plan",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              }
+            },
+            "relations": {
+              "household": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "householdId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Household",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "billingUserId": {
+                  "column": "billingUserId"
+                },
+                "consumingUserId": {
+                  "column": "consumingUserId"
+                },
+                "cost": {
+                  "column": "cost"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "feature": {
+                  "column": "feature"
+                },
+                "householdId": {
+                  "column": "householdId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "plan": {
+                  "column": "plan"
+                }
+              },
+              "namespaceId": "public",
+              "table": "feature_usage"
+            }
+          },
           "Household": {
             "fields": {
               "createdAt": {
@@ -697,6 +849,93 @@
               "namespaceId": "public",
               "table": "pantry_items"
             }
+          },
+          "Subscription": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "currentPeriodEnd": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "plan": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "Plan",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "stripeCustomerId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "stripeSubscriptionId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "currentPeriodEnd": {
+                  "column": "currentPeriodEnd"
+                },
+                "plan": {
+                  "column": "plan"
+                },
+                "stripeCustomerId": {
+                  "column": "stripeCustomerId"
+                },
+                "stripeSubscriptionId": {
+                  "column": "stripeSubscriptionId"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "subscriptions"
+            }
           }
         }
       }
@@ -722,6 +961,28 @@
       "public": {
         "entries": {
           "policy": {
+            "feature_usage_billing_or_consumer_select": {
+              "kind": "policy",
+              "name": "feature_usage_billing_or_consumer_select_1b0fe64f",
+              "namespaceId": "public",
+              "operation": "select",
+              "permissive": true,
+              "prefix": "feature_usage_billing_or_consumer_select",
+              "roles": [],
+              "tableName": "feature_usage",
+              "using": "\"billingUserId\" = NULLIF(current_setting('app.user_id', true), '') OR \"consumingUserId\" = NULLIF(current_setting('app.user_id', true), '')"
+            },
+            "feature_usage_consumer_insert": {
+              "kind": "policy",
+              "name": "feature_usage_consumer_insert_991016d9",
+              "namespaceId": "public",
+              "operation": "insert",
+              "permissive": true,
+              "prefix": "feature_usage_consumer_insert",
+              "roles": [],
+              "tableName": "feature_usage",
+              "withCheck": "\"consumingUserId\" = NULLIF(current_setting('app.user_id', true), '') AND ((\"householdId\" IS NULL AND \"billingUserId\" = NULLIF(current_setting('app.user_id', true), '')) OR (\"householdId\" IS NOT NULL AND EXISTS (SELECT 1 FROM public.households h JOIN public.household_members hm ON hm.\"householdId\" = h.id WHERE h.id = feature_usage.\"householdId\" AND h.\"ownerId\" = feature_usage.\"billingUserId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))))"
+            },
             "household_authenticated_insert": {
               "kind": "policy",
               "name": "household_authenticated_insert_7424f11e",
@@ -879,9 +1140,48 @@
               "tableName": "pantry_items",
               "using": "EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = pantry_items.\"householdId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))",
               "withCheck": "EXISTS (SELECT 1 FROM public.household_members hm WHERE hm.\"householdId\" = pantry_items.\"householdId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))"
+            },
+            "subscription_own_or_household_owner_free_insert": {
+              "kind": "policy",
+              "name": "subscription_own_or_household_owner_free_insert_3a9e47f9",
+              "namespaceId": "public",
+              "operation": "insert",
+              "permissive": true,
+              "prefix": "subscription_own_or_household_owner_free_insert",
+              "roles": [],
+              "tableName": "subscriptions",
+              "withCheck": "NULLIF(current_setting('app.user_id', true), '') IS NOT NULL AND \"plan\" IS NULL AND (\"userId\" = NULLIF(current_setting('app.user_id', true), '') OR EXISTS (SELECT 1 FROM public.households h JOIN public.household_members hm ON hm.\"householdId\" = h.id WHERE h.\"ownerId\" = subscriptions.\"userId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), '')))"
+            },
+            "subscription_own_or_household_owner_select": {
+              "kind": "policy",
+              "name": "subscription_own_or_household_owner_select_dcc7f9f8",
+              "namespaceId": "public",
+              "operation": "select",
+              "permissive": true,
+              "prefix": "subscription_own_or_household_owner_select",
+              "roles": [],
+              "tableName": "subscriptions",
+              "using": "\"userId\" = NULLIF(current_setting('app.user_id', true), '') OR EXISTS (SELECT 1 FROM public.households h JOIN public.household_members hm ON hm.\"householdId\" = h.id WHERE h.\"ownerId\" = subscriptions.\"userId\" AND hm.\"userId\" = NULLIF(current_setting('app.user_id', true), ''))"
+            },
+            "subscription_own_update": {
+              "kind": "policy",
+              "name": "subscription_own_update_c07d6133",
+              "namespaceId": "public",
+              "operation": "update",
+              "permissive": true,
+              "prefix": "subscription_own_update",
+              "roles": [],
+              "tableName": "subscriptions",
+              "using": "\"userId\" = NULLIF(current_setting('app.user_id', true), '')",
+              "withCheck": "\"userId\" = NULLIF(current_setting('app.user_id', true), '')"
             }
           },
           "rls": {
+            "feature_usage": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "feature_usage"
+            },
             "household_invites": {
               "kind": "rls",
               "namespaceId": "public",
@@ -906,9 +1206,137 @@
               "kind": "rls",
               "namespaceId": "public",
               "tableName": "pantry_items"
+            },
+            "subscriptions": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "subscriptions"
             }
           },
           "table": {
+            "feature_usage": {
+              "checks": [
+                {
+                  "expression": "\"feature\" IN ('image_recognition', 'auto_completion')",
+                  "name": "feature_usage_feature_check_eeb981bd",
+                  "prefix": "feature_usage_feature_check"
+                },
+                {
+                  "expression": "\"plan\" IN ('subscriber')",
+                  "name": "feature_usage_plan_check_1d8f09ee",
+                  "prefix": "feature_usage_plan_check"
+                }
+              ],
+              "columns": {
+                "billingUserId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "consumingUserId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "cost": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "feature": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "Feature",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "householdId": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "nativeType": "uuid",
+                  "nullable": false
+                },
+                "plan": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "Plan",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "householdId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "feature_usage"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "households"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "billingUserId"
+                  ],
+                  "name": "feature_usage_billingUserId_idx_d8662082",
+                  "prefix": "feature_usage_billingUserId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "consumingUserId"
+                  ],
+                  "name": "feature_usage_consumingUserId_idx_ccad5d6e",
+                  "prefix": "feature_usage_consumingUserId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "householdId"
+                  ],
+                  "name": "feature_usage_householdId_idx_fb33d798",
+                  "prefix": "feature_usage_householdId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "household_invites": {
               "columns": {
                 "createdAt": {
@@ -1481,6 +1909,100 @@
                   ]
                 }
               ]
+            },
+            "subscriptions": {
+              "checks": [
+                {
+                  "expression": "\"plan\" IN ('subscriber')",
+                  "name": "subscriptions_plan_check_1d8f09ee",
+                  "prefix": "subscriptions_plan_check"
+                }
+              ],
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "currentPeriodEnd": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "plan": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "Plan",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "stripeCustomerId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "stripeSubscriptionId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "userId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "userId"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "stripeCustomerId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "stripeSubscriptionId"
+                  ]
+                }
+              ]
+            }
+          },
+          "valueSet": {
+            "Feature": {
+              "kind": "valueSet",
+              "values": [
+                "image_recognition",
+                "auto_completion"
+              ]
+            },
+            "Plan": {
+              "kind": "valueSet",
+              "values": [
+                "subscriber"
+              ]
             }
           }
         },
@@ -1488,12 +2010,23 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "cc8c8c10ce0241bd5dfec44327fc47307a402281da187a2d1e701de181946b90"
+    "storageHash": "7112bfb1416086a89b7d0168429a21938d0f1f7dd5750027394fe8f70cf2e68f"
   },
   "execution": {
-    "executionHash": "e87b286a4faefdd661e419ee6db56bab4b5a80134519031c597fd313e5a8a6c6",
+    "executionHash": "b31c13e3b1bd09a9d47828b8af287083018c5a9f20d46316e1d22cf0bc3bc11a",
     "mutations": {
       "defaults": [
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "column": "id",
+            "namespace": "public",
+            "table": "feature_usage"
+          }
+        },
         {
           "onCreate": {
             "id": "uuidv4",
