@@ -357,6 +357,7 @@ const displayedShoppingList = computed(() => {
 
 // Quick Add State
 const quickInput = ref("");
+const isSubmittingInput = ref(false);
 
 const newAisle = ref<string | null>(null);
 const autoAisle = ref(true);
@@ -549,7 +550,7 @@ const autocompleteItems = computed(() => {
 
 async function handleSubmitInput() {
   const trimmed = quickInput.value.trim();
-  if (!trimmed) return;
+  if (!trimmed || isSubmittingInput.value) return;
 
   // 1. If already in shopping list -> smooth scroll to it
   const existingOnShoppingList = store.shoppingList.find(
@@ -565,39 +566,44 @@ async function handleSubmitInput() {
     return;
   }
 
-  // 2. If exists in pantry (not yet in shopping list) -> add it
-  const existingInPantry = store.items.find(
-    (i) => i.name.toLowerCase() === trimmed.toLowerCase()
-  );
-  if (existingInPantry) {
-    if (selectedAisle.value !== null && selectedAisle.value !== existingInPantry.aisle) {
+  isSubmittingInput.value = true;
+  try {
+    // 2. If exists in pantry (not yet in shopping list) -> add it
+    const existingInPantry = store.items.find(
+      (i) => i.name.toLowerCase() === trimmed.toLowerCase()
+    );
+    if (existingInPantry) {
+      if (selectedAisle.value !== null && selectedAisle.value !== existingInPantry.aisle) {
+        selectedAisle.value = null;
+      }
+      await handleNeedIt(existingInPantry, true);
+      resetInput();
+      if (!isAnomalyOpen.value) {
+        focusDesktopInput();
+      }
+      return;
+    }
+
+    // 3. Brand new item -> create in pantry & add to shopping list
+    if (selectedAisle.value !== null && selectedAisle.value !== newAisle.value) {
       selectedAisle.value = null;
     }
-    await handleNeedIt(existingInPantry, true);
-    resetInput();
-    if (!isAnomalyOpen.value) {
-      focusDesktopInput();
+    const added = await store.addToShoppingList({
+      nameOrId: trimmed,
+      quantity: 1,
+      aisle: newAisle.value,
+      frequencyDays: newCadence.value,
+      autoAisle: autoAisle.value,
+      autoCadence: autoCadence.value,
+    });
+    if (added) {
+      smoothScrollToItem(added.id);
     }
-    return;
+    resetInput();
+    focusDesktopInput();
+  } finally {
+    isSubmittingInput.value = false;
   }
-
-  // 3. Brand new item -> create in pantry & add to shopping list
-  if (selectedAisle.value !== null && selectedAisle.value !== newAisle.value) {
-    selectedAisle.value = null;
-  }
-  const added = await store.addToShoppingList({
-    nameOrId: trimmed,
-    quantity: 1,
-    aisle: newAisle.value,
-    frequencyDays: newCadence.value,
-    autoAisle: autoAisle.value,
-    autoCadence: autoCadence.value,
-  });
-  if (added) {
-    smoothScrollToItem(added.id);
-  }
-  resetInput();
-  focusDesktopInput();
 }
 
 function openMobileDrawer() {
@@ -845,6 +851,9 @@ watch(
             :content="{ side: 'top', align: 'start', hideWhenEmpty: true }"
             placeholder="Add an item to the shopping list"
             :icon="isDesktopInputFocused ? 'i-lucide-circle' : 'i-lucide-plus'"
+            :disabled="isSubmittingInput"
+            :loading="isSubmittingInput"
+            :trailing="isSubmittingInput"
             variant="none"
             size="lg"
             class="flex-1 min-w-0"
@@ -943,6 +952,7 @@ watch(
               :content="{ side: 'top', align: 'start', hideWhenEmpty: true }"
               placeholder="Add an item to the shopping list"
               :icon="isMobileInputFocused ? 'i-lucide-circle' : 'i-lucide-plus'"
+              :disabled="isSubmittingInput"
               size="lg"
               class="flex-1"
               @keydown.enter.prevent="handleSubmitInput"
@@ -952,7 +962,8 @@ watch(
               variant="solid"
               size="lg"
               icon="i-lucide-arrow-up"
-              :disabled="!quickInput.trim()"
+              :disabled="!quickInput.trim() || isSubmittingInput"
+              :loading="isSubmittingInput"
               aria-label="Add Item"
               class="shrink-0"
               @click="handleSubmitInput"

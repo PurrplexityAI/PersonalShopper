@@ -162,6 +162,7 @@ async function handleSubmit() {
               placeholder="e.g. Greek Yogurt, Whole Milk, Bananas"
               class="flex-1"
               :color="duplicateConflict ? 'error' : 'neutral'"
+              :disabled="isAutoCompleting"
               required
               @input="() => { error = null; autoCompleteAlert = null; }"
             />

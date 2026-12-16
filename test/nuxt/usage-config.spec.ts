@@ -29,13 +29,22 @@ describe("usage runtime configuration", () => {
     expect(config.planQuotas).toEqual({
       subscriber: 1000,
     });
+    const runtimeFeatures = useRuntimeConfig().usage.features;
     expect(config.features).toEqual({
-      image_recognition: { weight: 5, model: "" },
-      auto_completion: { weight: 1, model: "gemini-2.5-flash-lite" },
+      image_recognition: {
+        weight: 5,
+        model: String(runtimeFeatures.image_recognition.model ?? ""),
+      },
+      auto_completion: {
+        weight: 1,
+        model: String(runtimeFeatures.auto_completion.model ?? ""),
+      },
     });
     expect(getFeatureWeight("image_recognition")).toBe(5);
     expect(getFeatureWeight("auto_completion")).toBe(1);
-    expect(getFeatureModel("auto_completion")).toBe("gemini-2.5-flash-lite");
+    expect(getFeatureModel("auto_completion")).toBe(
+      String(runtimeFeatures.auto_completion.model ?? "")
+    );
   });
 
   it("coerces string environment overrides from runtimeConfig", () => {

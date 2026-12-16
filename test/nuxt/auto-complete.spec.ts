@@ -7,6 +7,7 @@ import {
   parseAutoCompleteResponse,
   meteredAutoCompletePantryItem,
 } from "~~/server/utils/autoComplete";
+import { logAiUsage } from "~~/server/utils/ai";
 import UsageLimitAlert from "~~/app/components/UsageLimitAlert.vue";
 import ItemModal from "~~/app/components/ItemModal.vue";
 import type { SubscriptionWithQuota } from "~~/shared/types";
@@ -111,6 +112,54 @@ describe("auto-completion server helpers", () => {
       ).rejects.toMatchObject({ statusCode: 500 });
 
       expect(undo).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("logAiUsage", () => {
+    let originalAi: ReturnType<typeof useRuntimeConfig>["ai"] | undefined;
+
+    beforeEach(() => {
+      originalAi = structuredClone(useRuntimeConfig().ai);
+    });
+
+    afterEach(() => {
+      if (originalAi) {
+        useRuntimeConfig().ai = structuredClone(originalAi);
+      }
+      vi.restoreAllMocks();
+    });
+
+    it("does not log when ai.logUsage is false", () => {
+      useRuntimeConfig().ai.logUsage = false;
+      const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+
+      logAiUsage({
+        feature: "auto_completion",
+        model: "gemini-2.5-flash-lite",
+        usage: { prompt_tokens: 100, completion_tokens: 12, total_tokens: 112 },
+      });
+
+      expect(infoSpy).not.toHaveBeenCalled();
+    });
+
+    it("logs usage metadata when ai.logUsage is enabled", () => {
+      useRuntimeConfig().ai.logUsage = true;
+      const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+
+      logAiUsage({
+        feature: "auto_completion",
+        model: "gemini-2.5-flash-lite",
+        usage: { prompt_tokens: 100, completion_tokens: 12, total_tokens: 112 },
+      });
+
+      expect(infoSpy).toHaveBeenCalledWith(
+        "[AI Usage]",
+        JSON.stringify({
+          feature: "auto_completion",
+          model: "gemini-2.5-flash-lite",
+          usage: { prompt_tokens: 100, completion_tokens: 12, total_tokens: 112 },
+        })
+      );
     });
   });
 });

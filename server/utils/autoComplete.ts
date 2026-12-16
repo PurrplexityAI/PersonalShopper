@@ -4,7 +4,7 @@ import type { AutoCompletePantryItemResult } from "~~/shared/types";
 import { UK_SUPERMARKET_AISLES } from "~~/shared/aisles";
 import { CADENCE_OPTIONS } from "~~/app/utils/cadence";
 import type { ApiContext } from "./apiHandler";
-import { createAiClient } from "./ai";
+import { createAiClient, logAiUsage } from "./ai";
 import { getFeatureModel } from "./usage";
 
 const ALLOWED_AISLES = new Set<string>(UK_SUPERMARKET_AISLES);
@@ -116,6 +116,15 @@ export async function autoCompletePantryItem(
       },
     },
   });
+
+  logAiUsage(
+    {
+      feature: "auto_completion",
+      model: completion.model || model,
+      usage: completion.usage,
+    },
+    event
+  );
 
   const content = completion.choices[0]?.message?.content;
   if (!content) {

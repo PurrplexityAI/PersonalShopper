@@ -10,6 +10,7 @@ export default defineNuxtConfig({
     ai: {
       apiUrl: "https://generativelanguage.googleapis.com/v1beta/openai/",
       apiKey: "",
+      logUsage: false,
     },
     usage: {
       freeTierMaxQuota: 50,
