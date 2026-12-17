@@ -23,25 +23,30 @@ describe("usage runtime configuration", () => {
   });
 
   it("exposes default quotas and features from nuxt runtimeConfig", () => {
+    const runtimeUsage = useRuntimeConfig().usage;
     const config = getUsageConfig();
-    expect(config.freeTierMaxQuota).toBe(50);
-    expect(config.globalFreeMaxQuota).toBe(5000);
+    expect(config.freeTierMaxQuota).toBe(Number(runtimeUsage.freeTierMaxQuota));
+    expect(config.globalFreeMaxQuota).toBe(Number(runtimeUsage.globalFreeMaxQuota));
     expect(config.planQuotas).toEqual({
-      subscriber: 1000,
+      subscriber: Number(runtimeUsage.planQuotas.subscriber),
     });
-    const runtimeFeatures = useRuntimeConfig().usage.features;
+    const runtimeFeatures = runtimeUsage.features;
     expect(config.features).toEqual({
       image_recognition: {
-        weight: 5,
+        weight: Number(runtimeFeatures.image_recognition.weight),
         model: String(runtimeFeatures.image_recognition.model ?? ""),
       },
       auto_completion: {
-        weight: 1,
+        weight: Number(runtimeFeatures.auto_completion.weight),
         model: String(runtimeFeatures.auto_completion.model ?? ""),
       },
     });
-    expect(getFeatureWeight("image_recognition")).toBe(5);
-    expect(getFeatureWeight("auto_completion")).toBe(1);
+    expect(getFeatureWeight("image_recognition")).toBe(
+      Number(runtimeFeatures.image_recognition.weight)
+    );
+    expect(getFeatureWeight("auto_completion")).toBe(
+      Number(runtimeFeatures.auto_completion.weight)
+    );
     expect(getFeatureModel("auto_completion")).toBe(
       String(runtimeFeatures.auto_completion.model ?? "")
     );
@@ -71,6 +76,7 @@ describe("usage runtime configuration", () => {
   });
 
   it("builds an in-memory FeatureUsageEntry with configured weight", () => {
+    const expectedWeight = getFeatureWeight("image_recognition");
     const entry = buildFeatureUsageEntry({
       billingUserId: "auth0|owner",
       consumingUserId: "auth0|guest",
@@ -85,7 +91,7 @@ describe("usage runtime configuration", () => {
       householdId: "00000000-0000-4000-8000-000000000001",
       plan: "subscriber",
       feature: "image_recognition",
-      cost: 5,
+      cost: expectedWeight,
     });
     expect(entry.id).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -95,31 +101,35 @@ describe("usage runtime configuration", () => {
   describe("createSubscriptionQuota", () => {
     it("uses planQuotas for subscribed users", () => {
       const config = getUsageConfig();
+      const subscriberTotal = config.planQuotas.subscriber!;
+      const userUsed = Math.floor(subscriberTotal * 0.2);
       const quota = createSubscriptionQuota({
         plan: "subscriber",
-        userUsed: 200,
-        globalFreeUsed: 4999,
+        userUsed,
+        globalFreeUsed: config.globalFreeMaxQuota - 1,
         config,
       });
 
-      expect(quota.total).toBe(1000);
-      expect(quota.used).toBe(200);
-      expect(quota.remaining()).toBe(800);
-      expect(quota.asPercentUsed()).toBe(0.2);
-      expect(quota.toJSON()).toEqual({ percentUsed: 0.2 });
+      expect(quota.total).toBe(subscriberTotal);
+      expect(quota.used).toBe(userUsed);
+      expect(quota.remaining()).toBe(subscriberTotal - userUsed);
+      expect(quota.asPercentUsed()).toBe(userUsed / subscriberTotal);
+      expect(quota.toJSON()).toEqual({ percentUsed: userUsed / subscriberTotal });
     });
 
     it("clamps over-quota usage safely to remaining = 0 and percentUsed = 1", () => {
       const config = getUsageConfig();
+      const freeTotal = config.freeTierMaxQuota;
+      const overUsed = freeTotal + 25;
       const quota = createSubscriptionQuota({
         plan: null,
-        userUsed: 75,
-        globalFreeUsed: 100,
+        userUsed: overUsed,
+        globalFreeUsed: Math.min(100, config.globalFreeMaxQuota),
         config,
       });
 
-      expect(quota.total).toBe(50);
-      expect(quota.used).toBe(75);
+      expect(quota.total).toBe(freeTotal);
+      expect(quota.used).toBe(overUsed);
       expect(quota.remaining()).toBe(0);
       expect(quota.asPercentUsed()).toBe(1);
       expect(quota.toJSON()).toEqual({ percentUsed: 1 });
@@ -130,7 +140,7 @@ describe("usage runtime configuration", () => {
       const quota = createSubscriptionQuota({
         plan: null,
         userUsed: 0,
-        globalFreeUsed: 5000,
+        globalFreeUsed: config.globalFreeMaxQuota,
         config,
       });
 

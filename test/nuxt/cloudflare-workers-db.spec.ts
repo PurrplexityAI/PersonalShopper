@@ -11,6 +11,7 @@ import {
 import * as dbModule from "~~/server/utils/db";
 import * as authModule from "~~/server/utils/auth";
 import { defineApiHandler, defineHouseholdApiHandler } from "~~/server/utils/apiHandler";
+import { getUsageConfig } from "~~/server/utils/usage";
 import type { SubscriptionRecord } from "~~/shared/types";
 
 vi.mock("~~/server/utils/auth", { spy: true });
@@ -596,20 +597,24 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
       dispose,
     });
 
+    const usageConfig = getUsageConfig();
+    const subscriberTotal = usageConfig.planQuotas.subscriber!;
     const mockEvent = { context: { params: { householdId } } } as unknown as H3Event;
     const handler = defineHouseholdApiHandler(async (_event, ctx) => {
       const sub = await ctx.useSubscription({ includeQuota: true });
       expect(sub.quota).not.toBeNull();
-      expect(sub.quota!.total).toBe(1000);
+      expect(sub.quota!.total).toBe(subscriberTotal);
       expect(sub.quota!.used).toBe(250);
-      expect(sub.quota!.remaining()).toBe(750);
-      expect(sub.quota!.asPercentUsed()).toBe(0.25);
-      expect(sub.quota!.toJSON()).toEqual({ percentUsed: 0.25 });
-      expect(JSON.parse(JSON.stringify(sub.quota))).toEqual({ percentUsed: 0.25 });
+      expect(sub.quota!.remaining()).toBe(subscriberTotal - 250);
+      expect(sub.quota!.asPercentUsed()).toBe(250 / subscriberTotal);
+      expect(sub.quota!.toJSON()).toEqual({ percentUsed: 250 / subscriberTotal });
+      expect(JSON.parse(JSON.stringify(sub.quota))).toEqual({
+        percentUsed: 250 / subscriberTotal,
+      });
       return sub.quota;
     });
 
-    await expect(handler(mockEvent)).resolves.toMatchObject({ total: 1000, used: 250 });
+    await expect(handler(mockEvent)).resolves.toMatchObject({ total: subscriberTotal, used: 250 });
     expect(rawSqlCalls).toHaveLength(1);
     expect(rawSqlCalls[0]!.sql).toContain("public.get_feature_usage_totals");
     expect(rawSqlCalls[0]!.params).toEqual(["auth0|household-owner", householdId, "subscriber"]);
@@ -626,8 +631,12 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
       createdAt: "2026-12-16T00:00:00.000Z",
       updatedAt: "2026-12-16T00:00:00.000Z",
     };
+    const usageConfig = getUsageConfig();
+    const remainingGlobal = 8;
+    const globalFreeUsed = usageConfig.globalFreeMaxQuota - remainingGlobal;
+    const expectedTotal = Math.min(usageConfig.freeTierMaxQuota, 10 + remainingGlobal);
     const dispose = vi.fn();
-    const query = vi.fn().mockResolvedValue([{ userUsed: 10, globalFreeUsed: 4992 }]);
+    const query = vi.fn().mockResolvedValue([{ userUsed: 10, globalFreeUsed }]);
 
     vi.spyOn(dbModule, "createRequestDb").mockReturnValueOnce({
       db: {
@@ -656,12 +665,11 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
     const mockEvent = { context: {} } as unknown as H3Event;
     const handler = defineApiHandler(async (_event, ctx) => {
       const sub = await ctx.useSubscription({ includeQuota: true });
-      // freeTierMaxQuota = 50, globalFreeMaxQuota = 5000, globalFreeUsed = 4992 -> remaining global = 8
-      // total = min(50, 10 + 8) = 18
-      expect(sub.quota!.total).toBe(18);
+      // total = min(freeTierMaxQuota, userUsed + remainingGlobal)
+      expect(sub.quota!.total).toBe(expectedTotal);
       expect(sub.quota!.used).toBe(10);
-      expect(sub.quota!.remaining()).toBe(8);
-      expect(sub.quota!.asPercentUsed()).toBeCloseTo(10 / 18);
+      expect(sub.quota!.remaining()).toBe(expectedTotal - 10);
+      expect(sub.quota!.asPercentUsed()).toBeCloseTo(10 / expectedTotal);
       return { ok: true };
     });
 
@@ -736,6 +744,7 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
       return { ok: true };
     });
 
+    const usageConfig = getUsageConfig();
     await expect(handler(mockEvent)).resolves.toEqual({ ok: true });
     expect(rawSqlCalls).toHaveLength(3);
     expect(rawSqlCalls[0]!.sql).toContain("public.consume_feature_quota");
@@ -743,10 +752,10 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
       "auth0|test-user",
       "",
       "image_recognition",
-      5,
-      50,
-      5000,
-      JSON.stringify({ subscriber: 1000 }),
+      usageConfig.features.image_recognition.weight,
+      usageConfig.freeTierMaxQuota,
+      usageConfig.globalFreeMaxQuota,
+      JSON.stringify(usageConfig.planQuotas),
     ]);
     expect(rawSqlCalls[1]!.sql).toContain("public.undo_feature_quota");
     expect(rawSqlCalls[1]!.params).toEqual([createdUsageId]);
@@ -755,10 +764,10 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
       "auth0|test-user",
       "",
       "auto_completion",
-      1,
-      50,
-      5000,
-      JSON.stringify({ subscriber: 1000 }),
+      usageConfig.features.auto_completion.weight,
+      usageConfig.freeTierMaxQuota,
+      usageConfig.globalFreeMaxQuota,
+      JSON.stringify(usageConfig.planQuotas),
     ]);
     expect(dispose).toHaveBeenCalledTimes(1);
   });
