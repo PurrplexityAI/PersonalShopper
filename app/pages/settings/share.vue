@@ -128,13 +128,13 @@ onBeforeUnmount(() => {
         @back="goBackToSettings"
       />
 
-      <div v-if="isLoading" class="max-w-xl space-y-4">
+      <div v-if="isLoading" class="space-y-4">
         <USkeleton class="h-12 w-full rounded-lg" />
         <USkeleton class="h-10 w-full rounded-lg" />
         <USkeleton class="h-5 w-48 rounded-lg" />
       </div>
 
-      <div v-else-if="errorMessage" class="max-w-xl space-y-4">
+      <div v-else-if="errorMessage" class="space-y-4">
         <UAlert
           color="error"
           variant="subtle"
@@ -152,7 +152,7 @@ onBeforeUnmount(() => {
         </UButton>
       </div>
 
-      <div v-else-if="invite" class="max-w-xl space-y-4">
+      <div v-else-if="invite" class="space-y-4">
         <p class="text-sm text-toned leading-relaxed">
           Share your shopping list and pantry with family/friends and manage your household together. Simply send them this link to get started.
         </p>

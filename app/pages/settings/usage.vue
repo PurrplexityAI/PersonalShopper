@@ -80,12 +80,12 @@ watch(
         @back="goBackToSettings"
       />
 
-      <div v-if="isLoading" class="max-w-xl space-y-4">
+      <div v-if="isLoading" class="space-y-4">
         <USkeleton class="h-10 w-full rounded-lg" />
         <USkeleton class="h-32 w-full rounded-lg" />
       </div>
 
-      <div v-else-if="errorMessage" class="max-w-xl space-y-4">
+      <div v-else-if="errorMessage" class="space-y-4">
         <UAlert
           color="error"
           variant="subtle"
@@ -103,7 +103,7 @@ watch(
         </UButton>
       </div>
 
-      <div v-else-if="usage" class="max-w-xl space-y-4">
+      <div v-else-if="usage" class="space-y-4">
         <p class="text-sm text-toned leading-relaxed">
           Your plan's limits determine how much you can use AI features in Personal Shopper over time.
         </p>

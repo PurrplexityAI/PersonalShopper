@@ -5,6 +5,7 @@ import * as dbModule from "~~/server/utils/db";
 import * as authModule from "~~/server/utils/auth";
 import type { DbClient } from "~~/server/utils/prismaClient";
 import usageGetHandler from "~~/server/api/usage.get";
+import { getUsageConfig } from "~~/server/utils/usage";
 import UsagePage from "~~/app/pages/settings/usage.vue";
 import type { SubscriptionRecord, UsageSummaryDto } from "~~/shared/types";
 
@@ -54,13 +55,14 @@ describe("GET /api/usage", () => {
       dispose,
     });
 
+    const expectedPercentUsed = 15 / getUsageConfig().freeTierMaxQuota;
     const res = await usageGetHandler({ context: {} } as unknown as H3Event);
     expect(res).toEqual({
       success: true,
       data: {
         plan: null,
         quota: {
-          percentUsed: 0.3,
+          percentUsed: expectedPercentUsed,
         },
       },
     });
