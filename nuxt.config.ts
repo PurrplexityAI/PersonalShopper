@@ -13,14 +13,14 @@ export default defineNuxtConfig({
       logUsage: false,
     },
     usage: {
-      freeTierMaxQuota: 50,
-      globalFreeMaxQuota: 5000,
+      freeTierMaxQuota: 30,
+      globalFreeMaxQuota: 20000,
       planQuotas: {
-        subscriber: 1000,
+        subscriber: 2000,
       },
       features: {
         image_recognition: {
-          weight: 5,
+          weight: 10,
           model: "gemini-3.5-flash-lite",
         },
         auto_completion: {
