@@ -42,7 +42,7 @@ export function logAiUsage(
     "[AI Usage]",
     JSON.stringify({
       feature: params.feature,
-      ...(params.leg ? { leg: params.leg } : {}),
+      leg: params.leg,
       model: params.model,
       usage: params.usage ?? null,
     })
