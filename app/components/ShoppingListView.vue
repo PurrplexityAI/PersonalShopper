@@ -336,6 +336,14 @@ function tryAutoOpenSuggestions() {
   }
 }
 
+function handleOnboardingClosed() {
+  if (onboardingStore.suppressSuggestionsOnClose) {
+    onboardingStore.suppressSuggestionsOnClose = false;
+    return;
+  }
+  tryAutoOpenSuggestions();
+}
+
 // Session auto-open on first entry to screen (after onboarding completes/skips)
 onMounted(async () => {
   if (store.householdId && !onboardingStore.hasCheckedSession && shouldCheckOnboardingToday()) {
@@ -1140,7 +1148,7 @@ watch(
     />
 
     <!-- Onboarding Overlay -->
-    <OnboardingOverlay @closed="tryAutoOpenSuggestions" />
+    <OnboardingOverlay @closed="handleOnboardingClosed" />
   </div>
 </template>
 

@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useAiScanStore } from "~~/app/stores/aiScan";
 import UsageLimitAlert from "../UsageLimitAlert.vue";
 import AiScanReconciliation from "./AiScanReconciliation.vue";
+import AiScanTrigger from "./AiScanTrigger.vue";
 
 const aiScanStore = useAiScanStore();
+const globalScanTriggerRef = ref<InstanceType<typeof AiScanTrigger> | null>(null);
 
 const scrollContainerRef = ref<HTMLElement | null>(null);
 const contentRef = ref<HTMLElement | null>(null);
@@ -113,7 +115,14 @@ watch(
   { immediate: true }
 );
 
+onMounted(() => {
+  aiScanStore.registerTrigger(() => {
+    globalScanTriggerRef.value?.trigger();
+  });
+});
+
 onBeforeUnmount(() => {
+  aiScanStore.registerTrigger(null);
   disconnectObservers();
 });
 
@@ -253,4 +262,5 @@ async function handleAction() {
       </div>
     </template>
   </UDrawer>
+  <AiScanTrigger ref="globalScanTriggerRef" />
 </template>

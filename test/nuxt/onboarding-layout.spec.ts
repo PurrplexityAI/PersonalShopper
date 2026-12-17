@@ -4,6 +4,11 @@ import { defineComponent, h, nextTick } from "vue";
 import OnboardingLayout from "~~/app/components/onboarding/OnboardingLayout.vue";
 import WelcomeScreen from "~~/app/components/onboarding/WelcomeScreen.vue";
 import InstallAppScreen from "~~/app/components/onboarding/InstallAppScreen.vue";
+import SwitchToMobileScreen from "~~/app/components/onboarding/SwitchToMobileScreen.vue";
+import ScanCupboardsScreen from "~~/app/components/onboarding/ScanCupboardsScreen.vue";
+import { useAiScanStore } from "~~/app/stores/aiScan";
+import { useOnboardingStore } from "~~/app/stores/onboarding";
+import { usePantryStore } from "~~/app/stores/pantry";
 import {
   setDeferredInstallPrompt,
   pwaInstalledInSession,
@@ -96,5 +101,40 @@ describe("OnboardingLayout & initial screens", () => {
     expect(installedAlert.exists()).toBe(true);
     expect(installedAlert.text()).toContain("App installed!");
     expect(installedAlert.text()).toContain("You can now switch into Personal Shopper from your apps. Try it now!");
+  });
+
+  it("renders SwitchToMobileScreen with a QR code SVG and prompt text", async () => {
+    const wrapper = await mountSuspended(SwitchToMobileScreen);
+    expect(wrapper.text()).toContain("Switch to your phone and you can use your camera to scan your cupboards and receipts.");
+    expect(wrapper.text()).toContain("Scan this QR to switch to your phone.");
+    const qrContainer = wrapper.find("[data-testid='switch-to-mobile-qr']");
+    expect(qrContainer.exists()).toBe(true);
+    expect(qrContainer.find("svg").exists()).toBe(true);
+  });
+
+  it("renders ScanCupboardsScreen and triggers camera scan & onboarding breakout on Scan now", async () => {
+    const aiScanStore = useAiScanStore();
+    const onboardingStore = useOnboardingStore();
+    const pantryStore = usePantryStore();
+    pantryStore.setHouseholdId("hh-scan");
+
+    const openCameraSpy = vi.spyOn(aiScanStore, "openCamera").mockImplementation(() => {});
+    const breakOutSpy = vi.spyOn(onboardingStore, "completeAndBreakOut").mockResolvedValue();
+
+    try {
+      const wrapper = await mountSuspended(ScanCupboardsScreen);
+      expect(wrapper.text()).toContain("Personal Shopper can scan your fridge, cupboards, or super market receipts");
+      expect(wrapper.find("[data-testid='scan-cupboards-diagram']").exists()).toBe(true);
+
+      const scanBtn = wrapper.find("[data-testid='onboarding-scan-now-button']");
+      expect(scanBtn.exists()).toBe(true);
+      await scanBtn.trigger("click");
+
+      expect(openCameraSpy).toHaveBeenCalledTimes(1);
+      expect(breakOutSpy).toHaveBeenCalledWith("hh-scan");
+    } finally {
+      openCameraSpy.mockRestore();
+      breakOutSpy.mockRestore();
+    }
   });
 });

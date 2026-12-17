@@ -38,6 +38,7 @@ export const useOnboardingStore = defineStore("onboarding", {
     isOpen: false,
     isChecking: false,
     hasCheckedSession: false,
+    suppressSuggestionsOnClose: false,
     activeScreens: [] as OnboardingScreenDefinition[],
     currentIndex: 0,
     completions: [] as OnboardingCompletionDto[],
@@ -58,6 +59,7 @@ export const useOnboardingStore = defineStore("onboarding", {
       this.isOpen = false;
       this.isChecking = false;
       this.hasCheckedSession = false;
+      this.suppressSuggestionsOnClose = false;
       this.activeScreens = [];
       this.currentIndex = 0;
       this.completions = [];
@@ -120,10 +122,21 @@ export const useOnboardingStore = defineStore("onboarding", {
               const alreadyCompleted = this.isScreenCompleted(screen);
               if (alreadyInSession || alreadyCompleted) continue;
               if (!screen.condition || screen.condition(ctx)) {
-                this.activeScreens.push({
+                const screenOrder = ONBOARDING_SCREENS.findIndex((s) => s.id === screen.id);
+                const insertAt = this.activeScreens.findIndex((existing, idx) => {
+                  if (idx <= this.currentIndex) return false;
+                  const existingOrder = ONBOARDING_SCREENS.findIndex((s) => s.id === existing.id);
+                  return existingOrder > screenOrder;
+                });
+                const wrapped = {
                   ...screen,
                   component: markRaw(screen.component),
-                });
+                };
+                if (insertAt === -1) {
+                  this.activeScreens.push(wrapped);
+                } else {
+                  this.activeScreens.splice(insertAt, 0, wrapped);
+                }
               }
             }
           });
@@ -200,6 +213,42 @@ export const useOnboardingStore = defineStore("onboarding", {
         this.isOpen = false;
         this.activeScreens = [];
         this.currentIndex = 0;
+      }
+    },
+
+    async completeAndBreakOut(householdId: string): Promise<void> {
+      const screen = this.currentScreen;
+      this.suppressSuggestionsOnClose = true;
+      this.isOpen = false;
+      this.activeScreens = [];
+      this.currentIndex = 0;
+
+      if (!screen) return;
+
+      try {
+        const { $api } = useNuxtApp();
+        const res = await $api<{ success: boolean; data: OnboardingCompletionDto }>(
+          `/api/household/${householdId}/onboarding/complete`,
+          {
+            method: "POST",
+            body: {
+              screenId: screen.id,
+              scope: screen.scope,
+            },
+          }
+        );
+
+        if (res?.data) {
+          this.completions.push(res.data);
+        } else {
+          this.completions.push({
+            screenId: screen.id,
+            scope: screen.scope,
+            completedAt: new Date().toISOString(),
+          });
+        }
+      } catch (err) {
+        console.error("[App Error] Failed to record onboarding completion:", err);
       }
     },
   },

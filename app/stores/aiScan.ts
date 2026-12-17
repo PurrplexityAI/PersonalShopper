@@ -33,6 +33,7 @@ export const useAiScanStore = defineStore("aiScan", {
     markPurchasedToday: true,
     scanGeneration: 0,
     autoCompletePromise: null as Promise<void> | null,
+    triggerHandler: null as (() => void) | null,
   }),
 
   getters: {
@@ -53,6 +54,14 @@ export const useAiScanStore = defineStore("aiScan", {
   },
 
   actions: {
+    registerTrigger(fn: (() => void) | null) {
+      this.triggerHandler = fn;
+    },
+
+    openCamera() {
+      this.triggerHandler?.();
+    },
+
     close() {
       this.scanGeneration += 1;
       this.isOpen = false;
