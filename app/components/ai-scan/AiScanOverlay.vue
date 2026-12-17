@@ -151,7 +151,7 @@ async function handleAction() {
     :modal="true"
     :title="title"
     :ui="{
-      content: 'inset-0 w-full !max-w-full h-full rounded-none ring-0 shadow-none bg-default flex-col z-50',
+      content: 'inset-0 w-full !max-w-full h-full rounded-none ring-0 shadow-none bg-default flex-col',
       container: 'p-0 h-full flex flex-col gap-0 overflow-hidden'
     }"
     data-testid="ai-scan-drawer"

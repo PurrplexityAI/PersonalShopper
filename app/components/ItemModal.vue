@@ -197,8 +197,7 @@ async function handleSubmit() {
     :handle="false"
     :title="isEditMode ? 'Edit Pantry Item' : 'Add New Pantry Item'"
     :ui="{
-      overlay: nested ? 'z-[60]' : 'z-50',
-      content: `${nested ? 'z-[60]' : 'z-50'} w-full max-w-full sm:w-auto sm:max-w-md h-full`,
+      content: 'w-full max-w-full sm:w-auto sm:max-w-md h-full',
       container: 'h-full flex flex-col justify-between p-4 sm:p-6 overflow-y-auto'
     }"
     @update:open="emit('update:open', $event)"
