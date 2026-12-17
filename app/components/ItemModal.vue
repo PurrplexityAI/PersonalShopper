@@ -3,10 +3,51 @@ import { ref, watch, computed } from "vue";
 import { TooltipProvider } from "reka-ui";
 import { usePantryStore } from "~~/app/stores/pantry";
 import { CADENCE_OPTIONS } from "~~/app/utils/cadence";
-import { buildAisleSelectItems } from "~~/shared/aisles";
+import { buildAisleSelectItems, UK_SUPERMARKET_AISLES } from "~~/shared/aisles";
+import type { AutoCompletePantryItemResult, CreatePantryItemDto } from "~~/shared/types";
 import UsageLimitAlert from "./UsageLimitAlert.vue";
 
+export type ItemModalAutoCompleteFn = (
+  name: string
+) => Promise<
+  | { status: "ok"; data: AutoCompletePantryItemResult }
+  | { status: "limit" | "no_match" | "error" }
+>;
+
+const props = withDefaults(
+  defineProps<{
+    open: boolean;
+    item?: Partial<CreatePantryItemDto> | null;
+    existingNames?: string[];
+    aisles?: string[];
+    defaultName?: string;
+    isEdit?: boolean;
+    nested?: boolean;
+    onSave?: (data: CreatePantryItemDto) => Promise<void> | void;
+    onAutoComplete?: ItemModalAutoCompleteFn;
+  }>(),
+  {
+    item: null,
+    existingNames: () => [],
+    aisles: () => [...UK_SUPERMARKET_AISLES],
+    defaultName: "",
+    isEdit: undefined,
+    nested: false,
+    onSave: undefined,
+    onAutoComplete: undefined,
+  }
+);
+
+const emit = defineEmits<{
+  (e: "update:open", value: boolean): void;
+  (e: "save", data: CreatePantryItemDto): void;
+}>();
+
 const store = usePantryStore();
+
+const isEditMode = computed(() =>
+  props.isEdit !== undefined ? props.isEdit : Boolean(props.item)
+);
 
 const name = ref("");
 const aisle = ref<string | null>(null);
@@ -23,37 +64,41 @@ const isSubmitting = ref(false);
 const isAutoCompleting = ref(false);
 const autoCompleteAlert = ref<"limit" | "no_match" | null>(null);
 
-watch(
-  () => [store.editingItem, store.isItemModalOpen],
-  () => {
-    if (store.editingItem) {
-      name.value = store.editingItem.name;
-      aisle.value = store.editingItem.aisle ?? null;
-      inStock.value = store.editingItem.inStock;
-      quantity.value = store.editingItem.quantity || 1;
-      unit.value = store.editingItem.unit || "items";
-      frequencyDays.value = store.editingItem.frequencyDays || 7;
-      const isPreset = CADENCE_OPTIONS.some((p) => p.days === store.editingItem?.frequencyDays);
-      isCustomCadence.value = !isPreset;
-      customDays.value = String(store.editingItem.frequencyDays || 7);
-      autoFrequency.value = store.editingItem.autoFrequency !== false;
-      notes.value = store.editingItem.notes || "";
-    } else {
-      // Default item name to active search input if present
-      name.value = store.searchQuery.trim();
-      aisle.value = null;
-      inStock.value = true;
-      quantity.value = 1;
-      unit.value = "items";
-      frequencyDays.value = 7;
-      isCustomCadence.value = false;
-      customDays.value = "7";
-      autoFrequency.value = true;
-      notes.value = "";
-    }
-    error.value = null;
-    autoCompleteAlert.value = null;
+function syncFormFromProps() {
+  if (props.item) {
+    name.value = props.item.name ?? "";
+    aisle.value = props.item.aisle ?? null;
+    inStock.value = props.item.inStock ?? true;
+    quantity.value = props.item.quantity || 1;
+    unit.value = props.item.unit || "items";
+    frequencyDays.value = props.item.frequencyDays || 7;
+    const isPreset = CADENCE_OPTIONS.some((p) => p.days === (props.item?.frequencyDays || 7));
+    isCustomCadence.value = !isPreset;
+    customDays.value = String(props.item.frequencyDays || 7);
+    autoFrequency.value = props.item.autoFrequency !== false;
+    notes.value = props.item.notes || "";
+  } else {
+    name.value = props.defaultName.trim();
+    aisle.value = null;
+    inStock.value = true;
+    quantity.value = 1;
+    unit.value = "items";
+    frequencyDays.value = 7;
+    isCustomCadence.value = false;
+    customDays.value = "7";
+    autoFrequency.value = true;
+    notes.value = "";
   }
+  error.value = null;
+  autoCompleteAlert.value = null;
+}
+
+watch(
+  () => [props.item, props.open] as const,
+  () => {
+    syncFormFromProps();
+  },
+  { immediate: true }
 );
 
 async function handleAutoComplete() {
@@ -64,7 +109,8 @@ async function handleAutoComplete() {
   autoCompleteAlert.value = null;
 
   try {
-    const result = await store.autoCompletePantryItem(trimmed);
+    const autoCompleteFn = props.onAutoComplete ?? ((n: string) => store.autoCompletePantryItem(n));
+    const result = await autoCompleteFn(trimmed);
     if (result.status === "ok") {
       if (result.data.aisle) {
         aisle.value = result.data.aisle;
@@ -82,18 +128,24 @@ async function handleAutoComplete() {
 }
 
 const aisleSelectItems = computed(() =>
-  buildAisleSelectItems({ label: "(Not selected)", value: null }, store.aisles)
+  buildAisleSelectItems({ label: "(Not selected)", value: null }, props.aisles)
 );
 
 const duplicateConflict = computed(() => {
   const trimmed = name.value.trim().toLowerCase();
   if (!trimmed) return null;
-  return store.items.find(
-    (item) =>
-      item.name.trim().toLowerCase() === trimmed &&
-      (!store.editingItem || item.id !== store.editingItem.id)
+  const originalLower = isEditMode.value && props.item?.name ? props.item.name.trim().toLowerCase() : null;
+  if (originalLower && trimmed === originalLower) {
+    return null;
+  }
+  return (
+    props.existingNames.find((existing) => existing.trim().toLowerCase() === trimmed) ?? null
   );
 });
+
+function closeModal() {
+  emit("update:open", false);
+}
 
 async function handleSubmit() {
   if (!name.value.trim()) {
@@ -102,26 +154,31 @@ async function handleSubmit() {
   }
 
   if (duplicateConflict.value) {
-    error.value = `An item named "${duplicateConflict.value.name}" already exists in the pantry. Pantry items must be unique.`;
+    error.value = `An item named "${duplicateConflict.value}" already exists in the pantry. Pantry items must be unique.`;
     return;
   }
 
   const finalCadence = isCustomCadence.value ? parseInt(customDays.value, 10) || 7 : frequencyDays.value;
+  const payload: CreatePantryItemDto = {
+    name: name.value.trim(),
+    aisle: aisle.value,
+    inStock: inStock.value,
+    quantity: Math.max(0, quantity.value),
+    unit: unit.value.trim() || "items",
+    frequencyDays: finalCadence,
+    autoFrequency: autoFrequency.value,
+    notes: notes.value.trim(),
+  };
 
   isSubmitting.value = true;
   error.value = null;
 
   try {
-    await store.savePantryItem({
-      name: name.value.trim(),
-      aisle: aisle.value,
-      inStock: inStock.value,
-      quantity: Math.max(0, quantity.value),
-      unit: unit.value.trim() || "items",
-      frequencyDays: finalCadence,
-      autoFrequency: autoFrequency.value,
-      notes: notes.value.trim(),
-    });
+    if (props.onSave) {
+      await props.onSave(payload);
+    } else {
+      emit("save", payload);
+    }
   } catch (err) {
     error.value = err instanceof Error ? err.message : "Failed to save item";
   } finally {
@@ -132,16 +189,19 @@ async function handleSubmit() {
 
 <template>
   <UDrawer
-    v-model:open="store.isItemModalOpen"
+    :open="open"
+    :nested="nested"
     direction="right"
     :dismissible="false"
     :close="true"
     :handle="false"
-    :title="store.editingItem ? 'Edit Pantry Item' : 'Add New Pantry Item'"
+    :title="isEditMode ? 'Edit Pantry Item' : 'Add New Pantry Item'"
     :ui="{
-      content: 'w-full max-w-full sm:w-auto sm:max-w-md h-full',
+      overlay: 'z-50',
+      content: 'z-50 w-full max-w-full sm:w-auto sm:max-w-md h-full',
       container: 'h-full flex flex-col justify-between p-4 sm:p-6 overflow-y-auto'
     }"
+    @update:open="emit('update:open', $event)"
   >
     <template #body>
       <form class="space-y-4" @submit.prevent="handleSubmit">
@@ -310,13 +370,13 @@ async function handleSubmit() {
           :disabled="isSubmitting || !!duplicateConflict"
           @click="handleSubmit"
         >
-          <span>{{ isSubmitting ? 'Saving...' : store.editingItem ? 'Save Changes' : 'Add to Pantry' }}</span>
+          <span>{{ isSubmitting ? 'Saving...' : isEditMode ? 'Save Changes' : 'Add to Pantry' }}</span>
         </UButton>
         <UButton
           color="neutral"
           variant="outline"
           :disabled="isSubmitting"
-          @click="store.closeItemModal()"
+          @click="closeModal"
         >
           Cancel
         </UButton>

@@ -312,7 +312,8 @@ export const usePantryStore = defineStore("pantry", {
     },
 
     async autoCompletePantryItem(
-      name: string
+      name: string,
+      options?: { silent?: boolean }
     ): Promise<
       | { status: "ok"; data: AutoCompletePantryItemResult }
       | { status: "limit" }
@@ -342,7 +343,9 @@ export const usePantryStore = defineStore("pantry", {
           return { status: "limit" };
         }
         console.error("Failed to auto-complete item", err);
-        this.notify("Auto-complete failed", getErrorMessage(err), "error");
+        if (!options?.silent) {
+          this.notify("Auto-complete failed", getErrorMessage(err), "error");
+        }
         return { status: "error" };
       }
     },

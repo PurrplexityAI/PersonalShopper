@@ -15,6 +15,7 @@ import ShoppingListItemCard from "./ShoppingListItemCard.vue";
 import SuggestionListItem from "./SuggestionListItem.vue";
 import AnomalyModal from "./AnomalyModal.vue";
 import OnboardingOverlay from "./onboarding/OnboardingOverlay.vue";
+import AiScanTrigger from "./ai-scan/AiScanTrigger.vue";
 import { calculateBurnRatio } from "~~/app/utils/frequency";
 
 const store = usePantryStore();
@@ -26,6 +27,15 @@ const isDesktopSuggestionsOpen = ref(false);
 const isMobileSuggestionsOpen = ref(false);
 const isMobileFullScreen = ref(false);
 const removingSuggestionIds = ref<Set<string>>(new Set());
+const aiScanTriggerRef = ref<InstanceType<typeof AiScanTrigger> | null>(null);
+
+function triggerAiScanFromDrawer() {
+  aiScanTriggerRef.value?.trigger();
+}
+
+function handleAiScanSelected() {
+  isMobileDrawerOpen.value = false;
+}
 
 // Anomaly modal state
 const isAnomalyOpen = ref(false);
@@ -932,31 +942,43 @@ watch(
     >
       <template #body>
         <div class="space-y-3 p-1">
-          <!-- Input + Solid Up Arrow Button -->
+          <!-- Input + Camera Button (grouped when empty) + Solid Up Arrow Button -->
           <div class="flex items-center gap-2">
-            <UInputMenu
-              ref="mobileInputRef"
-              v-model="quickInput"
-              mode="autocomplete"
-              type="search"
-              autocomplete="off"
-              autocorrect="off"
-              autocapitalize="sentences"
-              spellcheck="false"
-              name="mobile-add-shopping-item"
-              data-1p-ignore="true"
-              data-lpignore="true"
-              data-form-type="other"
-              :items="quickInput.trim() ? autocompleteItems : []"
-              value-key="value"
-              :content="{ side: 'top', align: 'start', hideWhenEmpty: true }"
-              placeholder="Add an item to the shopping list"
-              :icon="isMobileInputFocused ? 'i-lucide-circle' : 'i-lucide-plus'"
-              :disabled="isSubmittingInput"
-              size="lg"
-              class="flex-1"
-              @keydown.enter.prevent="handleSubmitInput"
-            />
+            <UFieldGroup class="flex-1 min-w-0">
+              <UInputMenu
+                ref="mobileInputRef"
+                v-model="quickInput"
+                mode="autocomplete"
+                type="search"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="sentences"
+                spellcheck="false"
+                name="mobile-add-shopping-item"
+                data-1p-ignore="true"
+                data-lpignore="true"
+                data-form-type="other"
+                :items="quickInput.trim() ? autocompleteItems : []"
+                value-key="value"
+                :content="{ side: 'top', align: 'start', hideWhenEmpty: true }"
+                placeholder="Add an item to the shopping list"
+                :icon="isMobileInputFocused ? 'i-lucide-circle' : 'i-lucide-plus'"
+                :disabled="isSubmittingInput"
+                size="lg"
+                class="flex-1"
+                @keydown.enter.prevent="handleSubmitInput"
+              />
+              <UButton
+                v-if="!quickInput.trim()"
+                color="neutral"
+                variant="outline"
+                size="lg"
+                icon="i-lucide-camera"
+                aria-label="Scan items with camera"
+                data-testid="shopping-list-ai-scan-button"
+                @click="triggerAiScanFromDrawer"
+              />
+            </UFieldGroup>
             <UButton
               color="primary"
               variant="solid"
@@ -969,6 +991,10 @@ watch(
               @click="handleSubmitInput"
             />
           </div>
+          <AiScanTrigger
+            ref="aiScanTriggerRef"
+            @selected="handleAiScanSelected"
+          />
 
           <!-- Aisle and Frequency Buttons on their own row beneath input -->
           <div class="flex items-center gap-2">

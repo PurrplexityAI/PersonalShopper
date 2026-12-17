@@ -1,14 +1,21 @@
 <script setup lang="ts">
-import { onMounted, watch } from "vue";
+import { computed, onMounted, watch } from "vue";
 import { usePantryStore } from "~~/app/stores/pantry";
 import AppNavbar from "~~/app/components/AppNavbar.vue";
 import ShoppingListView from "~~/app/components/ShoppingListView.vue";
 import PantryView from "~~/app/components/PantryView.vue";
 import ItemModal from "~~/app/components/ItemModal.vue";
 import AnomalyModal from "~~/app/components/AnomalyModal.vue";
+import AiScanOverlay from "~~/app/components/ai-scan/AiScanOverlay.vue";
 
 const route = useRoute();
 const store = usePantryStore();
+
+const existingItemNames = computed(() =>
+  store.items
+    .filter((item) => !store.editingItem || item.id !== store.editingItem.id)
+    .map((item) => item.name)
+);
 
 onMounted(() => {
   if (store.activeTab === null) {
@@ -83,7 +90,14 @@ watch(
     </main>
 
     <!-- Add / Edit Item Drawer (Desktop Right Drawer / Mobile Full Screen) -->
-    <ItemModal />
+    <ItemModal
+      v-model:open="store.isItemModalOpen"
+      :item="store.editingItem"
+      :existing-names="existingItemNames"
+      :aisles="store.aisles"
+      :default-name="store.searchQuery"
+      :on-save="store.savePantryItem"
+    />
 
     <!-- Smart Frequency Tracking Anomaly Modal for Pantry tab -->
     <AnomalyModal
@@ -95,5 +109,7 @@ watch(
       :lasted-days="store.anomalyLastedDays"
       @select="store.confirmAnomaly"
     />
+    <!-- AI Scan Flow Overlay (Mobile) -->
+    <AiScanOverlay />
   </div>
 </template>

@@ -74,10 +74,12 @@ describe("AisleSelect component", () => {
 
 describe("ItemModal component", () => {
   it("defaults aisle to (Not selected), removes custom aisle option, and uses updated notes placeholder", async () => {
-    const store = usePantryStore();
-    store.openAddItemModal();
-
-    const wrapper = await mountSuspended(ItemModal);
+    const wrapper = await mountSuspended(ItemModal, {
+      props: {
+        open: true,
+        item: null,
+      },
+    });
     await nextTick();
 
     const selectMenu = wrapper.findComponent({ name: "USelectMenu" });

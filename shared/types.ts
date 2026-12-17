@@ -176,3 +176,20 @@ export interface SubscriptionWithQuota extends SubscriptionRecord {
   quota: SubscriptionQuota | null;
   consumeQuota: (feature: FeatureCode) => Promise<ConsumeQuotaResult>;
 }
+
+export type AiScanActionGroup = "mark_in_stock" | "ignore";
+
+export interface AiScanReconciledItem {
+  scanId: string;
+  name: string;
+  isNew: boolean;
+  matchedItemId: string | null;
+  group: AiScanActionGroup;
+  draft: CreatePantryItemDto;
+  inStock: boolean;
+  inShoppingList: boolean;
+}
+
+export interface AiScanResult {
+  items: AiScanReconciledItem[];
+}

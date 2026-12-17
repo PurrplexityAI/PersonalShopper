@@ -176,11 +176,13 @@ describe("ItemModal auto-complete UI", () => {
   it("disables sparkle button when item name is empty and enables when filled", async () => {
     const store = usePantryStore();
     store.householdId = "00000000-0000-4000-8000-000000000001";
-    store.editingItem = null;
-    store.searchQuery = "";
-    store.isItemModalOpen = true;
 
     const wrapper = await mountSuspended(ItemModal, {
+      props: {
+        open: true,
+        item: null,
+        defaultName: "",
+      },
       global: {
         stubs: {
           UDrawer: {
@@ -206,13 +208,15 @@ describe("ItemModal auto-complete UI", () => {
   it("shows UsageLimitAlert when auto-complete hits 429 and manual alert on no_match", async () => {
     const store = usePantryStore();
     store.householdId = "00000000-0000-4000-8000-000000000001";
-    store.editingItem = null;
-    store.searchQuery = "Whole Milk";
-    store.isItemModalOpen = true;
 
     const spy = vi.spyOn(store, "autoCompletePantryItem").mockResolvedValueOnce({ status: "limit" });
 
     const wrapper = await mountSuspended(ItemModal, {
+      props: {
+        open: true,
+        item: null,
+        defaultName: "Whole Milk",
+      },
       global: {
         stubs: {
           UDrawer: {
@@ -221,9 +225,6 @@ describe("ItemModal auto-complete UI", () => {
         },
       },
     });
-    store.isItemModalOpen = false;
-    await nextTick();
-    store.isItemModalOpen = true;
     await nextTick();
 
     const sparkleBtn = wrapper.find(

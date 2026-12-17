@@ -16,6 +16,7 @@ export function isAiUsageLoggingEnabled(event?: H3Event): boolean {
 export function logAiUsage(
   params: {
     feature: FeatureCode;
+    leg?: string;
     model: string;
     usage?: unknown;
   },
@@ -29,6 +30,7 @@ export function logAiUsage(
     "[AI Usage]",
     JSON.stringify({
       feature: params.feature,
+      leg: params.leg,
       model: params.model,
       usage: params.usage ?? null,
     })

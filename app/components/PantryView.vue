@@ -7,8 +7,10 @@ import AppScreenHeader from "./AppScreenHeader.vue";
 import AisleSelect from "./AisleSelect.vue";
 import PantrySortSelect from "./PantrySortSelect.vue";
 import PantryItemCard from "./PantryItemCard.vue";
+import AiScanTrigger from "./ai-scan/AiScanTrigger.vue";
 
 const store = usePantryStore();
+const aiScanTriggerRef = ref<InstanceType<typeof AiScanTrigger> | null>(null);
 
 const sortBy = ref<PantrySortOption>("alpha-asc");
 
@@ -275,8 +277,8 @@ function scrollToItems() {
       </div>
     </div>
 
-    <!-- Mobile Floating Action Button (FAB) -->
-    <div class="sm:hidden fixed right-4 bottom-20 z-30">
+    <!-- Mobile Floating Action Buttons (FAB) -->
+    <div class="sm:hidden fixed right-4 bottom-20 z-30 flex items-center gap-3">
       <UButton
         color="primary"
         variant="solid"
@@ -286,6 +288,17 @@ function scrollToItems() {
         aria-label="Add Pantry Item"
         @click="store.openAddItemModal()"
       />
+      <UButton
+        color="neutral"
+        variant="solid"
+        size="xl"
+        icon="i-lucide-camera"
+        class="rounded-full shadow-lg h-14 w-14 flex items-center justify-center p-0"
+        aria-label="Scan items with camera"
+        data-testid="pantry-ai-scan-fab"
+        @click="aiScanTriggerRef?.trigger()"
+      />
+      <AiScanTrigger ref="aiScanTriggerRef" />
     </div>
   </div>
 </template>

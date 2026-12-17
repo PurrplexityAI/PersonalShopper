@@ -21,7 +21,7 @@ export default defineNuxtConfig({
       features: {
         image_recognition: {
           weight: 5,
-          model: "",
+          model: "gemini-3.5-flash-lite",
         },
         auto_completion: {
           weight: 1,
