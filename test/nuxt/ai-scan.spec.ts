@@ -265,6 +265,16 @@ describe("useAiScanStore", () => {
     expect(postMock).toHaveBeenCalledTimes(1);
     expect(pantryStore.activeTab).toBe("pantry");
     expect(aiScanStore.isOpen).toBe(false);
+    expect(aiScanStore.items).toEqual([]);
+    expect(aiScanStore.phase).toBe("scanning");
+
+    // Switching tabs after completion must not re-open or retain reconcile state
+    pantryStore.activeTab = "shopping";
+    await nextTick();
+    pantryStore.activeTab = "pantry";
+    await nextTick();
+    expect(aiScanStore.isOpen).toBe(false);
+    expect(aiScanStore.items).toEqual([]);
   });
 });
 

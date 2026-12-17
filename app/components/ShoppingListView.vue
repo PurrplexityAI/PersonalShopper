@@ -999,10 +999,6 @@ watch(
               @click="handleSubmitInput"
             />
           </div>
-          <AiScanTrigger
-            ref="aiScanTriggerRef"
-            @selected="handleAiScanSelected"
-          />
 
           <!-- Aisle and Frequency Buttons on their own row beneath input -->
           <div class="flex items-center gap-2">
@@ -1031,6 +1027,11 @@ watch(
         </div>
       </template>
     </UDrawer>
+
+    <AiScanTrigger
+      ref="aiScanTriggerRef"
+      @selected="handleAiScanSelected"
+    />
 
     <!-- Desktop Suggestions Drawer (Right, Non-modal, Close button, No handle) -->
     <UDrawer

@@ -65,6 +65,7 @@ export const useAiScanStore = defineStore("aiScan", {
     close() {
       this.scanGeneration += 1;
       this.isOpen = false;
+      this.phase = "scanning";
       this.errorMode = null;
       this.items = [];
       this.markPurchasedToday = true;
