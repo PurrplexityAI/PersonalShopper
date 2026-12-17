@@ -7,7 +7,7 @@ import type {
   PantryItem,
 } from "~~/shared/types";
 import type { ApiContext } from "./apiHandler";
-import { createAiClient, logAiUsage } from "./ai";
+import { createAiClient, logAiUsage, withAiRetry } from "./ai";
 import { getFeatureModel } from "./usage";
 
 const VISION_RESPONSE_SCHEMA = {
@@ -143,30 +143,32 @@ export async function extractItemsFromImage(
   const base64 = Buffer.from(imageBuffer).toString("base64");
   const dataUrl = `data:${mimeType};base64,${base64}`;
 
-  const completion = await client.chat.completions.create({
-    model,
-    temperature: 0,
-    messages: [
-      { role: "system", content: systemPrompt },
-      {
-        role: "user",
-        content: [
-          {
-            type: "image_url",
-            image_url: { url: dataUrl },
-          },
-        ],
+  const completion = await withAiRetry(() =>
+    client.chat.completions.create({
+      model,
+      temperature: 0,
+      messages: [
+        { role: "system", content: systemPrompt },
+        {
+          role: "user",
+          content: [
+            {
+              type: "image_url",
+              image_url: { url: dataUrl },
+            },
+          ],
+        },
+      ],
+      response_format: {
+        type: "json_schema",
+        json_schema: {
+          name: "ai_scan_vision",
+          strict: true,
+          schema: VISION_RESPONSE_SCHEMA,
+        },
       },
-    ],
-    response_format: {
-      type: "json_schema",
-      json_schema: {
-        name: "ai_scan_vision",
-        strict: true,
-        schema: VISION_RESPONSE_SCHEMA,
-      },
-    },
-  });
+    })
+  );
 
   logAiUsage(
     {
@@ -218,22 +220,24 @@ export async function reconcileFoundItems(
     existingPantryItems: existingItems.map((item) => item.name),
   });
 
-  const completion = await client.chat.completions.create({
-    model,
-    temperature: 0,
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userPayload },
-    ],
-    response_format: {
-      type: "json_schema",
-      json_schema: {
-        name: "ai_scan_reconcile",
-        strict: true,
-        schema: RECONCILE_RESPONSE_SCHEMA,
+  const completion = await withAiRetry(() =>
+    client.chat.completions.create({
+      model,
+      temperature: 0,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPayload },
+      ],
+      response_format: {
+        type: "json_schema",
+        json_schema: {
+          name: "ai_scan_reconcile",
+          strict: true,
+          schema: RECONCILE_RESPONSE_SCHEMA,
+        },
       },
-    },
-  });
+    })
+  );
 
   logAiUsage(
     {

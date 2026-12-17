@@ -7,7 +7,11 @@ import {
   parseAutoCompleteResponse,
   meteredAutoCompletePantryItem,
 } from "~~/server/utils/autoComplete";
-import { logAiUsage } from "~~/server/utils/ai";
+import {
+  isAiServiceUnavailableError,
+  logAiUsage,
+  withAiRetry,
+} from "~~/server/utils/ai";
 import UsageLimitAlert from "~~/app/components/UsageLimitAlert.vue";
 import ItemModal from "~~/app/components/ItemModal.vue";
 import type { SubscriptionWithQuota } from "~~/shared/types";
@@ -160,6 +164,66 @@ describe("auto-completion server helpers", () => {
           usage: { prompt_tokens: 100, completion_tokens: 12, total_tokens: 112 },
         })
       );
+    });
+  });
+
+  describe("withAiRetry", () => {
+    it("identifies upstream 503 errors accurately", () => {
+      expect(isAiServiceUnavailableError({ status: 503 })).toBe(true);
+      expect(isAiServiceUnavailableError({ statusCode: 503 })).toBe(true);
+      expect(
+        isAiServiceUnavailableError({
+          message: "503 [{\"error\":{\"code\":503,\"status\":\"UNAVAILABLE\"}}]",
+        })
+      ).toBe(true);
+      expect(
+        isAiServiceUnavailableError({
+          error: [{ error: { code: 503, status: "UNAVAILABLE" } }],
+        })
+      ).toBe(true);
+
+      expect(isAiServiceUnavailableError({ status: 500 })).toBe(false);
+      expect(isAiServiceUnavailableError({ status: 429 })).toBe(false);
+      expect(isAiServiceUnavailableError(new Error("Network error"))).toBe(false);
+    });
+
+    it("retries 503 up to 3 attempts with >=1s backoff plus jitter and succeeds", async () => {
+      const delays: number[] = [];
+      const sleep = vi.fn(async (ms: number) => {
+        delays.push(ms);
+      });
+      const op = vi
+        .fn<() => Promise<string>>()
+        .mockRejectedValueOnce({ status: 503 })
+        .mockRejectedValueOnce({ statusCode: 503 })
+        .mockResolvedValueOnce("ok");
+
+      const result = await withAiRetry(op, {
+        sleep,
+        random: () => 0.5,
+      });
+
+      expect(result).toBe("ok");
+      expect(op).toHaveBeenCalledTimes(3);
+      expect(delays).toEqual([1250, 2250]);
+    });
+
+    it("throws after 3 failed 503 attempts and does not retry non-503 errors", async () => {
+      const sleep = vi.fn(async () => {});
+      const err503 = { status: 503, message: "503 UNAVAILABLE" };
+      const failingOp = vi.fn<() => Promise<string>>().mockRejectedValue(err503);
+
+      await expect(withAiRetry(failingOp, { sleep })).rejects.toEqual(err503);
+      expect(failingOp).toHaveBeenCalledTimes(3);
+      expect(sleep).toHaveBeenCalledTimes(2);
+
+      sleep.mockClear();
+      const err400 = { status: 400, message: "Bad request" };
+      const badReqOp = vi.fn<() => Promise<string>>().mockRejectedValue(err400);
+
+      await expect(withAiRetry(badReqOp, { sleep })).rejects.toEqual(err400);
+      expect(badReqOp).toHaveBeenCalledTimes(1);
+      expect(sleep).not.toHaveBeenCalled();
     });
   });
 });

@@ -4,7 +4,7 @@ import type { AutoCompletePantryItemResult } from "~~/shared/types";
 import { UK_SUPERMARKET_AISLES } from "~~/shared/aisles";
 import { CADENCE_OPTIONS } from "~~/app/utils/cadence";
 import type { ApiContext } from "./apiHandler";
-import { createAiClient, logAiUsage } from "./ai";
+import { createAiClient, logAiUsage, withAiRetry } from "./ai";
 import { getFeatureModel } from "./usage";
 
 const ALLOWED_AISLES = new Set<string>(UK_SUPERMARKET_AISLES);
@@ -100,22 +100,24 @@ export async function autoCompletePantryItem(
   const model = getFeatureModel("auto_completion", event);
   const systemPrompt = await buildAutoCompleteSystemPrompt();
 
-  const completion = await client.chat.completions.create({
-    model,
-    temperature: 0,
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: trimmedName },
-    ],
-    response_format: {
-      type: "json_schema",
-      json_schema: {
-        name: "pantry_auto_complete",
-        strict: true,
-        schema: AUTO_COMPLETE_SCHEMA,
+  const completion = await withAiRetry(() =>
+    client.chat.completions.create({
+      model,
+      temperature: 0,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: trimmedName },
+      ],
+      response_format: {
+        type: "json_schema",
+        json_schema: {
+          name: "pantry_auto_complete",
+          strict: true,
+          schema: AUTO_COMPLETE_SCHEMA,
+        },
       },
-    },
-  });
+    })
+  );
 
   logAiUsage(
     {
