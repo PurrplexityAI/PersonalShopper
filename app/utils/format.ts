@@ -118,3 +118,12 @@ export function formatTimeRemaining(expiresAt: string, now: Date = new Date()): 
   const days = Math.max(1, Math.round(diffMs / 86_400_000));
   return `${days} ${days === 1 ? "day" : "days"}`;
 }
+
+export function formatQuotaResetDate(now: Date = new Date()): string {
+  const nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+  const monthName = nextMonth.toLocaleDateString("en-GB", {
+    month: "long",
+    timeZone: "UTC",
+  });
+  return `1${getOrdinalSuffix(1)} ${monthName}`;
+}

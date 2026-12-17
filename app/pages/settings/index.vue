@@ -239,6 +239,13 @@ watch(
 
           <div class="space-y-2">
             <SettingsItem
+              title="Usage limits"
+              description="Check your AI feature usage."
+              icon="i-lucide-gauge"
+              to="/settings/usage"
+            />
+
+            <SettingsItem
               title="Log out of Personal Shopper"
               description="Logs you out of the app and returns to the login page."
               icon="i-lucide-log-out"

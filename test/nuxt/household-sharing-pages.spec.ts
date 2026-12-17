@@ -34,6 +34,16 @@ describe("Household Sharing & Settings Pages", () => {
       expect(wrapper.text()).toContain("Make a fresh start");
       expect(wrapper.text()).toContain("Start again");
       expect(wrapper.text()).not.toContain("Leave household");
+      expect(wrapper.text()).toContain("Usage limits");
+      expect(wrapper.text()).toContain("Check your AI feature usage.");
+
+      const usageIndex = wrapper.text().indexOf("Usage limits");
+      const logoutIndex = wrapper.text().indexOf("Log out of Personal Shopper");
+      expect(usageIndex).toBeGreaterThan(-1);
+      expect(logoutIndex).toBeGreaterThan(usageIndex);
+
+      const usageLink = wrapper.find("a[href='/settings/usage']");
+      expect(usageLink.exists()).toBe(true);
     });
 
     it("renders Leave {household name} for household guest", async () => {

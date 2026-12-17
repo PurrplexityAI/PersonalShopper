@@ -6,6 +6,7 @@ import {
   formatLastBoughtLabel,
   formatFrequencyLabel,
   formatTimeRemaining,
+  formatQuotaResetDate,
 } from "~~/app/utils/format";
 
 describe("Format Utilities", () => {
@@ -136,6 +137,13 @@ describe("Format Utilities", () => {
       expect(formatTimeRemaining("2026-12-12T11:00:00.000Z", fixedNow)).toBe("23 hours");
       expect(formatTimeRemaining("2026-12-12T12:00:00.000Z", fixedNow)).toBe("1 day");
       expect(formatTimeRemaining("2026-12-13T12:00:00.000Z", fixedNow)).toBe("2 days");
+    });
+  });
+
+  describe("formatQuotaResetDate", () => {
+    it("formats the 1st of the next month and handles December rollover", () => {
+      expect(formatQuotaResetDate(new Date("2026-04-15T12:00:00.000Z"))).toBe("1st May");
+      expect(formatQuotaResetDate(new Date("2026-12-17T15:15:56.000Z"))).toBe("1st January");
     });
   });
 });

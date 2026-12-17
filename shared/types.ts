@@ -154,6 +154,11 @@ export interface SubscriptionQuotaSerialized {
   percentUsed: number;
 }
 
+export interface UsageSummaryDto {
+  plan: PlanType | null;
+  quota: SubscriptionQuotaSerialized;
+}
+
 export interface SubscriptionQuota {
   readonly total: number;
   readonly used: number;

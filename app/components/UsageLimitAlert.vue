@@ -1,13 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { getOrdinalSuffix } from "~~/app/utils/format";
+import { formatQuotaResetDate } from "~~/app/utils/format";
 
-const resetDateLabel = computed(() => {
-  const now = new Date();
-  const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-  const monthName = nextMonth.toLocaleDateString("en-GB", { month: "long" });
-  return `1${getOrdinalSuffix(1)} ${monthName}`;
-});
+const resetDateLabel = computed(() => formatQuotaResetDate());
 </script>
 
 <template>
