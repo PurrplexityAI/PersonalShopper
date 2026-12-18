@@ -80,7 +80,7 @@ describe("OnboardingLayout & initial screens", () => {
   });
 
   it("renders InstallAppScreen with self-serve install button and swaps to installed label on accept", async () => {
-    const promptMock = vi.fn(async () => {});
+    const promptMock = vi.fn(async () => { });
     const mockEvent = {
       platforms: ["web"],
       userChoice: Promise.resolve({ outcome: "accepted" as const, platform: "web" }),
@@ -118,12 +118,12 @@ describe("OnboardingLayout & initial screens", () => {
     const pantryStore = usePantryStore();
     pantryStore.setHouseholdId("hh-scan");
 
-    const openCameraSpy = vi.spyOn(aiScanStore, "openCamera").mockImplementation(() => {});
+    const openCameraSpy = vi.spyOn(aiScanStore, "openCamera").mockImplementation(() => { });
     const breakOutSpy = vi.spyOn(onboardingStore, "completeAndBreakOut").mockResolvedValue();
 
     try {
       const wrapper = await mountSuspended(ScanCupboardsScreen);
-      expect(wrapper.text()).toContain("Personal Shopper can scan your fridge, cupboards, or super market receipts");
+      expect(wrapper.text()).toContain("Personal Shopper can scan your fridge, cupboards, or supermarket receipts");
       expect(wrapper.find("[data-testid='scan-cupboards-diagram']").exists()).toBe(true);
 
       const scanBtn = wrapper.find("[data-testid='onboarding-scan-now-button']");
