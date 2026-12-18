@@ -57,6 +57,10 @@ jobs:
         if: ${{ !inputs.skip_checks }}
         run: npm run test:unit
 
+      - name: Run Nuxt component and server tests
+        if: ${{ !inputs.skip_checks }}
+        run: npm run test:nuxt
+
       - name: Build Nuxt application
         run: npm run build
 
