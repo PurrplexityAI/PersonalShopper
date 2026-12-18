@@ -35,15 +35,16 @@ export function setMessengerContinueCookie(): void {
 }
 
 const MESSENGER_UA_PATTERN =
-  /FBAN|FBAV|FB_IAB|FBIOS|FB4A|Orca-Android|Instagram|WhatsApp|Messenger|MicroMessenger|Snapchat|\bLine\//i;
+  /FBAN|FBAV|FB_IAB|FBIOS|FB4A|FBPN\/|FBMD\/|FBSN\/|FBBV\/|FBRV\/|FBOP\/|com\.facebook\.orca|com\.facebook\.mlite|com\.facebook\.katana|Orca-Android|Instagram|WhatsApp|Messenger|MicroMessenger|Snapchat|\bLine\/|;\s*wv\)/i;
 
 /**
- * Detects whether the current user agent belongs to a messenger in-app webview
- * (e.g. Meta Messenger, Facebook, Instagram, WhatsApp) where auth state is isolated
- * from the system browser and installed PWA.
+ * Detects whether the current user agent belongs to a messenger or in-app webview
+ * (e.g. Meta Messenger, Facebook, Instagram, WhatsApp, Android WebView) where auth
+ * state is isolated from the system browser and installed PWA.
  */
 export function isMessengerWebView(userAgent: string): boolean {
   if (!userAgent) return false;
+  if (/Capacitor/i.test(userAgent)) return false;
   return MESSENGER_UA_PATTERN.test(userAgent);
 }
 

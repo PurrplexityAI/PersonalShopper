@@ -27,11 +27,17 @@ const CHROME_MOBILE_UA =
   "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
 
 describe("messenger webview utilities", () => {
-  it("detects Meta/Facebook, Messenger, Instagram, and WhatsApp webviews", () => {
+  it("detects Meta/Facebook, Messenger, Instagram, WhatsApp, and Android WebViews", () => {
     expect(isMessengerWebView(ANDROID_MESSENGER_UA)).toBe(true);
     expect(isMessengerWebView(IOS_INSTAGRAM_UA)).toBe(true);
     expect(isMessengerWebView(WHATSAPP_UA)).toBe(true);
     expect(isMessengerWebView("Mozilla/5.0 [FB_IAB/FB4A;FBAV/400.0.0.0;]")).toBe(true);
+    expect(isMessengerWebView("Mozilla/5.0 [FBPN/com.facebook.orca;FBMD/Pixel;]")).toBe(true);
+    expect(
+      isMessengerWebView(
+        "Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.0.0 Mobile Safari/537.36"
+      )
+    ).toBe(true);
   });
 
   it("does not flag standard mobile or desktop browsers", () => {
