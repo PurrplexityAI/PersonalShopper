@@ -4,6 +4,7 @@ import {
   getUsageConfig,
   getFeatureWeight,
   getFeatureModel,
+  calculateFeatureCost,
   buildFeatureUsageEntry,
   createSubscriptionQuota,
 } from "~~/server/utils/usage";
@@ -92,10 +93,32 @@ describe("usage runtime configuration", () => {
       plan: "subscriber",
       feature: "image_recognition",
       cost: expectedWeight,
+      quantity: 1,
     });
     expect(entry.id).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
     );
+  });
+
+  it("multiplies weight by fractional quantity and rounds cost and quantity to integers", () => {
+    expect(calculateFeatureCost(1, 1 + (10 - 1) * 0.3)).toEqual({
+      cost: 4,
+      quantity: 4,
+    });
+    expect(calculateFeatureCost(2, 1.3)).toEqual({
+      cost: 3,
+      quantity: 1,
+    });
+
+    const entry = buildFeatureUsageEntry({
+      billingUserId: "auth0|owner",
+      consumingUserId: "auth0|guest",
+      plan: null,
+      feature: "auto_completion",
+      quantity: 2.6,
+    });
+    expect(entry.cost).toBe(3);
+    expect(entry.quantity).toBe(3);
   });
 
   describe("createSubscriptionQuota", () => {

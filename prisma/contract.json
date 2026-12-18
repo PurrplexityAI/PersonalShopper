@@ -130,6 +130,13 @@
                   "namespaceId": "public",
                   "plane": "domain"
                 }
+              },
+              "quantity": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {
@@ -175,6 +182,9 @@
                 },
                 "plan": {
                   "column": "plan"
+                },
+                "quantity": {
+                  "column": "quantity"
                 }
               },
               "namespaceId": "public",
@@ -1283,6 +1293,15 @@
                     "namespaceId": "public",
                     "plane": "storage"
                   }
+                },
+                "quantity": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 1
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
                 }
               },
               "foreignKeys": [
@@ -2028,7 +2047,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "b09eb57a42a4874521e918336609ed0f80424bad6c90d6101b53bdee7b3a4bad"
+    "storageHash": "d37f2e4926d96bb24d6e44aa2c10f95e4145799092bda01bed266726df020de7"
   },
   "execution": {
     "executionHash": "b31c13e3b1bd09a9d47828b8af287083018c5a9f20d46316e1d22cf0bc3bc11a",

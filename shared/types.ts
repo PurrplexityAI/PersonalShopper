@@ -62,13 +62,18 @@ export interface AddToShoppingListDto {
   autoCadence?: boolean;
 }
 
-export interface AutoCompletePantryItemDto {
-  name: string;
-}
-
 export interface AutoCompletePantryItemResult {
+  name: string;
   aisle: string | null;
   frequencyDays: number | null;
+}
+
+export interface AutoCompletePantryItemsDto {
+  items: string[];
+}
+
+export interface AutoCompletePantryItemsResult {
+  items: AutoCompletePantryItemResult[];
 }
 
 export interface ApiResponse<T> {
@@ -148,6 +153,7 @@ export interface FeatureUsageEntry {
   plan: PlanType | null;
   feature: FeatureCode;
   cost: number;
+  quantity: number;
 }
 
 export interface SubscriptionQuotaSerialized {
@@ -179,7 +185,7 @@ export interface UseSubscriptionOptions {
 
 export interface SubscriptionWithQuota extends SubscriptionRecord {
   quota: SubscriptionQuota | null;
-  consumeQuota: (feature: FeatureCode) => Promise<ConsumeQuotaResult>;
+  consumeQuota: (feature: FeatureCode, quantity?: number) => Promise<ConsumeQuotaResult>;
 }
 
 export type AiScanActionGroup = "mark_in_stock" | "ignore";

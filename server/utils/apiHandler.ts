@@ -19,7 +19,12 @@ import { resolveAuth } from "./auth";
 import { createRequestDb, type AppDb, type RequestDbContext } from "./db";
 import { PrismaPantryRepository } from "./prismaRepository";
 import type { PantryRepository } from "./repository";
-import { createSubscriptionQuota, getUsageConfig, type UsageConfig } from "./usage";
+import {
+  calculateFeatureCost,
+  createSubscriptionQuota,
+  getUsageConfig,
+  type UsageConfig,
+} from "./usage";
 import { isUuid } from "./uuid";
 
 export interface ApiHandlerOptions {
@@ -127,6 +132,7 @@ async function executeConsumeFeatureQuota(
     householdId: string | null;
     feature: FeatureCode;
     cost: number;
+    quantity: number;
     config: UsageConfig;
   }
 ): Promise<{ success: boolean; usageId?: string }> {
@@ -139,7 +145,8 @@ async function executeConsumeFeatureQuota(
       ${params.cost}::int4,
       ${params.config.freeTierMaxQuota}::int4,
       ${params.config.globalFreeMaxQuota}::int4,
-      ${JSON.stringify(params.config.planQuotas)}::jsonb
+      ${JSON.stringify(params.config.planQuotas)}::jsonb,
+      ${params.quantity}::int4
     )
   `.returnsRow({
     success: "pg/bool@1",
@@ -250,14 +257,21 @@ class BaseApiContext<TDb extends AppDb = AppDb> implements ApiContext {
       });
     }
 
-    const consumeQuota = async (feature: FeatureCode): Promise<ConsumeQuotaResult> => {
+    const consumeQuota = async (
+      feature: FeatureCode,
+      quantity: number = 1
+    ): Promise<ConsumeQuotaResult> => {
       const config = getUsageConfig(this.event);
-      const cost = config.features[feature].weight;
+      const { cost, quantity: normalizedQuantity } = calculateFeatureCost(
+        config.features[feature].weight,
+        quantity
+      );
       const result = await executeConsumeFeatureQuota(this.db, {
         billingUserId,
         householdId,
         feature,
         cost,
+        quantity: normalizedQuantity,
         config,
       });
 

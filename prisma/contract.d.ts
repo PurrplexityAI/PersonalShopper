@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'b09eb57a42a4874521e918336609ed0f80424bad6c90d6101b53bdee7b3a4bad'>;
+  StorageHashBase<'d37f2e4926d96bb24d6e44aa2c10f95e4145799092bda01bed266726df020de7'>;
 export type ExecutionHash =
   ExecutionHashBase<'b31c13e3b1bd09a9d47828b8af287083018c5a9f20d46316e1d22cf0bc3bc11a'>;
 export type ProfileHash =
@@ -259,6 +259,7 @@ export type FieldOutputTypes = {
       readonly householdId: CodecTypes['pg/uuid@1']['output'] | null;
       readonly id: CodecTypes['pg/uuid@1']['output'];
       readonly plan: 'subscriber' | null;
+      readonly quantity: CodecTypes['pg/int4@1']['output'];
     };
     readonly Household: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -345,6 +346,7 @@ export type FieldInputTypes = {
       readonly householdId: CodecTypes['pg/uuid@1']['input'] | null;
       readonly id: CodecTypes['pg/uuid@1']['input'];
       readonly plan: 'subscriber' | null;
+      readonly quantity: CodecTypes['pg/int4@1']['input'];
     };
     readonly Household: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
@@ -432,6 +434,7 @@ export type StorageColumnTypes = {
       readonly householdId: CodecTypes['pg/uuid@1']['output'] | null;
       readonly id: CodecTypes['pg/uuid@1']['output'];
       readonly plan: 'subscriber' | null;
+      readonly quantity: CodecTypes['pg/int4@1']['output'];
     };
     readonly household_invites: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -519,6 +522,7 @@ export type StorageColumnInputTypes = {
       readonly householdId: CodecTypes['pg/uuid@1']['input'] | null;
       readonly id: CodecTypes['pg/uuid@1']['input'];
       readonly plan: 'subscriber' | null;
+      readonly quantity: CodecTypes['pg/int4@1']['input'];
     };
     readonly household_invites: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
@@ -605,6 +609,7 @@ export namespace Models {
     householdId: CodecTypes['pg/uuid@1']['output'] | null;
     id: CodecTypes['pg/uuid@1']['output'];
     plan: 'subscriber' | null;
+    quantity: CodecTypes['pg/int4@1']['output'];
     household: public_Household | null;
     readonly [RelationKeys]?: 'household';
   };
@@ -770,6 +775,15 @@ type ContractBase = Omit<
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
+                };
+                readonly quantity: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 1>;
+                  };
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
@@ -1420,6 +1434,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly quantity: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
             };
             readonly relations: {
               readonly household: {
@@ -1447,6 +1465,7 @@ type ContractBase = Omit<
                 readonly householdId: { readonly column: 'householdId' };
                 readonly id: { readonly column: 'id' };
                 readonly plan: { readonly column: 'plan' };
+                readonly quantity: { readonly column: 'quantity' };
               };
             };
           };

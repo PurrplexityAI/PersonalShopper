@@ -112,6 +112,22 @@ export interface BuildFeatureUsageInput {
   householdId?: string | null;
   plan: PlanType | null;
   feature: FeatureCode;
+  quantity?: number;
+}
+
+/**
+ * Computes integer cost and integer quantity for a metered feature invocation.
+ * Fractional quantities multiply the base feature weight before rounding to an integer.
+ */
+export function calculateFeatureCost(
+  weight: number,
+  quantity: number = 1
+): { cost: number; quantity: number } {
+  const safeQuantity = Number.isFinite(quantity) ? quantity : 1;
+  return {
+    cost: Math.max(1, Math.round(weight * safeQuantity)),
+    quantity: Math.max(1, Math.round(safeQuantity)),
+  };
 }
 
 /**
@@ -122,6 +138,10 @@ export function buildFeatureUsageEntry(
   input: BuildFeatureUsageInput,
   event?: H3Event
 ): FeatureUsageEntry {
+  const { cost, quantity } = calculateFeatureCost(
+    getFeatureWeight(input.feature, event),
+    input.quantity ?? 1
+  );
   return {
     id: crypto.randomUUID(),
     billingUserId: input.billingUserId,
@@ -129,6 +149,7 @@ export function buildFeatureUsageEntry(
     householdId: input.householdId ?? null,
     plan: input.plan,
     feature: input.feature,
-    cost: getFeatureWeight(input.feature, event),
+    cost,
+    quantity,
   };
 }

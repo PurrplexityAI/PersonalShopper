@@ -6,6 +6,7 @@ import {
   buildAutoCompleteSystemPrompt,
   parseAutoCompleteResponse,
   meteredAutoCompletePantryItem,
+  meteredAutoCompletePantryItems,
 } from "~~/server/utils/autoComplete";
 import {
   isAiServiceUnavailableError,
@@ -41,32 +42,43 @@ describe("auto-completion server helpers", () => {
     expect(prompt).toContain("never invent a custom number");
   });
 
-  it("parses valid aisle and standard cadence", () => {
+  it("parses valid batch aisles and standard cadences aligned to requested names", () => {
     const parsed = parseAutoCompleteResponse(
-      JSON.stringify({ aisle: "Milk, Butter & Eggs", frequencyDays: 7 })
+      JSON.stringify({
+        items: [
+          { name: "whole milk", aisle: "Milk, Butter & Eggs", frequencyDays: 7 },
+          { name: "Porridge Oats", aisle: "Cereals & Cereal Bars", frequencyDays: 14 },
+        ],
+      }),
+      ["Whole Milk", "Porridge Oats", "Missing From Response"]
     );
-    expect(parsed).toEqual({
-      aisle: "Milk, Butter & Eggs",
-      frequencyDays: 7,
-    });
+    expect(parsed).toEqual([
+      { name: "Whole Milk", aisle: "Milk, Butter & Eggs", frequencyDays: 7 },
+      { name: "Porridge Oats", aisle: "Cereals & Cereal Bars", frequencyDays: 14 },
+      { name: "Missing From Response", aisle: null, frequencyDays: null },
+    ]);
   });
 
   it("returns nulls when aisle is empty or not in selectable aisles", () => {
     expect(
-      parseAutoCompleteResponse(JSON.stringify({ aisle: null, frequencyDays: 7 }))
-    ).toEqual({ aisle: null, frequencyDays: null });
+      parseAutoCompleteResponse(
+        JSON.stringify({ items: [{ name: "Mystery", aisle: null, frequencyDays: 7 }] })
+      )
+    ).toEqual([{ name: "Mystery", aisle: null, frequencyDays: null }]);
 
     expect(
-      parseAutoCompleteResponse(JSON.stringify({ aisle: "Not A Real Aisle", frequencyDays: 7 }))
-    ).toEqual({ aisle: null, frequencyDays: null });
+      parseAutoCompleteResponse(
+        JSON.stringify({ items: [{ name: "Mystery", aisle: "Not A Real Aisle", frequencyDays: 7 }] })
+      )
+    ).toEqual([{ name: "Mystery", aisle: null, frequencyDays: null }]);
   });
 
   it("rejects non-standard custom cadences", () => {
     expect(
       parseAutoCompleteResponse(
-        JSON.stringify({ aisle: "Milk, Butter & Eggs", frequencyDays: 11 })
+        JSON.stringify({ items: [{ name: "Milk", aisle: "Milk, Butter & Eggs", frequencyDays: 11 }] })
       )
-    ).toEqual({ aisle: "Milk, Butter & Eggs", frequencyDays: null });
+    ).toEqual([{ name: "Milk", aisle: "Milk, Butter & Eggs", frequencyDays: null }]);
   });
 
   describe("meteredAutoCompletePantryItem", () => {
@@ -115,6 +127,23 @@ describe("auto-completion server helpers", () => {
         })
       ).rejects.toMatchObject({ statusCode: 500 });
 
+      expect(undo).toHaveBeenCalledTimes(1);
+    });
+
+    it("consumes quota with quantity equal to deduplicated item count in batch mode", async () => {
+      useRuntimeConfig().ai.apiKey = "";
+      const undo = vi.fn(async () => {});
+      const consumeQuota = vi.fn(async () => ({ success: true, usageId: "usage-batch", undo }));
+      const useSubscription = vi.fn(async () => createMockSubscription(consumeQuota));
+
+      await expect(
+        meteredAutoCompletePantryItems({
+          itemNames: ["Whole Milk", "whole milk", "Porridge Oats", "Bananas"],
+          useSubscription,
+        })
+      ).rejects.toMatchObject({ statusCode: 500 });
+
+      expect(consumeQuota).toHaveBeenCalledWith("auto_completion", 3);
       expect(undo).toHaveBeenCalledTimes(1);
     });
   });

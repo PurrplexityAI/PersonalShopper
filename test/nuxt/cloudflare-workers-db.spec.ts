@@ -756,6 +756,7 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
       usageConfig.freeTierMaxQuota,
       usageConfig.globalFreeMaxQuota,
       JSON.stringify(usageConfig.planQuotas),
+      1,
     ]);
     expect(rawSqlCalls[1]!.sql).toContain("public.undo_feature_quota");
     expect(rawSqlCalls[1]!.params).toEqual([createdUsageId]);
@@ -768,6 +769,7 @@ describe("Cloudflare Workers Database Lifecycle & Edge Compatibility", () => {
       usageConfig.freeTierMaxQuota,
       usageConfig.globalFreeMaxQuota,
       JSON.stringify(usageConfig.planQuotas),
+      1,
     ]);
     expect(dispose).toHaveBeenCalledTimes(1);
   });

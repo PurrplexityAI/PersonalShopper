@@ -128,29 +128,38 @@ export const useAiScanStore = defineStore("aiScan", {
 
     async runNewItemAutoCompletes(generation: number) {
       const pantryStore = usePantryStore();
+      const pendingItems = this.items.filter(
+        (item) => item.isNew && item.autoCompleteStatus === "pending"
+      );
+      if (pendingItems.length === 0) return;
 
-      for (const item of this.items) {
+      try {
+        const result = await pantryStore.autoCompletePantryItems(
+          pendingItems.map((item) => item.draft.name),
+          { silent: true }
+        );
         if (this.scanGeneration !== generation) return;
-        if (!item.isNew || item.autoCompleteStatus !== "pending") continue;
 
-        try {
-          const result = await pantryStore.autoCompletePantryItem(item.draft.name, {
-            silent: true,
-          });
-          if (this.scanGeneration !== generation) return;
-
-          if (result.status === "ok") {
-            if (result.data.aisle) {
-              item.draft.aisle = result.data.aisle;
+        if (result.status === "ok") {
+          const byName = new Map(
+            result.data.map((entry) => [entry.name.toLowerCase(), entry])
+          );
+          for (const item of pendingItems) {
+            const match = byName.get(item.draft.name.trim().toLowerCase());
+            if (!match) continue;
+            if (match.aisle) {
+              item.draft.aisle = match.aisle;
             }
-            if (result.data.frequencyDays) {
-              item.draft.frequencyDays = result.data.frequencyDays;
+            if (match.frequencyDays) {
+              item.draft.frequencyDays = match.frequencyDays;
             }
           }
-        } catch {
-          // Failed auto-completes are ignored per specification
-        } finally {
-          if (this.scanGeneration === generation) {
+        }
+      } catch {
+        // Failed auto-completes are ignored per specification
+      } finally {
+        if (this.scanGeneration === generation) {
+          for (const item of pendingItems) {
             item.autoCompleteStatus = "done";
           }
         }

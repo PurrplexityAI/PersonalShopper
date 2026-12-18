@@ -8,6 +8,7 @@ import type {
   UpdatePantryItemDto,
   HouseholdSummary,
   AutoCompletePantryItemResult,
+  AutoCompletePantryItemsResult,
 } from "~~/shared/types";
 import { generateSuggestions, evaluateItemCadence } from "~~/app/utils/cadence";
 import { UK_SUPERMARKET_AISLES } from "~~/shared/aisles";
@@ -311,28 +312,29 @@ export const usePantryStore = defineStore("pantry", {
       }
     },
 
-    async autoCompletePantryItem(
-      name: string,
+    async autoCompletePantryItems(
+      names: string[],
       options?: { silent?: boolean }
     ): Promise<
-      | { status: "ok"; data: AutoCompletePantryItemResult }
+      | { status: "ok"; data: AutoCompletePantryItemResult[] }
       | { status: "limit" }
-      | { status: "no_match" }
       | { status: "error" }
     > {
+      const items = names.map((n) => n.trim()).filter((n) => n.length > 0);
+      if (items.length === 0) {
+        return { status: "ok", data: [] };
+      }
+
       try {
         const { $api } = useNuxtApp();
-        const res = await $api<{ success: boolean; data: AutoCompletePantryItemResult }>(
+        const res = await $api<{ success: boolean; data: AutoCompletePantryItemsResult }>(
           this.householdApi("/pantry/auto-complete"),
           {
             method: "POST",
-            body: { name },
+            body: { items },
           }
         );
-        if (!res.data?.aisle) {
-          return { status: "no_match" };
-        }
-        return { status: "ok", data: res.data };
+        return { status: "ok", data: res.data?.items ?? [] };
       } catch (err) {
         const statusCode =
           err && typeof err === "object"
@@ -342,12 +344,36 @@ export const usePantryStore = defineStore("pantry", {
         if (statusCode === 429) {
           return { status: "limit" };
         }
-        console.error("Failed to auto-complete item", err);
+        console.error("Failed to auto-complete items", err);
         if (!options?.silent) {
           this.notify("Auto-complete failed", getErrorMessage(err), "error");
         }
         return { status: "error" };
       }
+    },
+
+    async autoCompletePantryItem(
+      name: string,
+      options?: { silent?: boolean }
+    ): Promise<
+      | { status: "ok"; data: AutoCompletePantryItemResult }
+      | { status: "limit" }
+      | { status: "no_match" }
+      | { status: "error" }
+    > {
+      const result = await this.autoCompletePantryItems([name], options);
+      if (result.status !== "ok") {
+        return result;
+      }
+
+      const match =
+        result.data.find((entry) => entry.name.toLowerCase() === name.trim().toLowerCase()) ??
+        result.data[0];
+
+      if (!match?.aisle) {
+        return { status: "no_match" };
+      }
+      return { status: "ok", data: match };
     },
 
     async addToShoppingList(payload: {

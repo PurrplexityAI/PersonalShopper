@@ -228,6 +228,7 @@ model FeatureUsage {
   plan            Plan?
   feature         Feature
   cost            Int
+  quantity        Int               @default(1)
   createdAt       TimestamptzString @default(now())
 
   household       Household?        @relation(fields: [householdId], references: [id], onDelete: SetNull)

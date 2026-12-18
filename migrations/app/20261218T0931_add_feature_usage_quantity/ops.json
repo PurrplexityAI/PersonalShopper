@@ -1,0 +1,86 @@
+[
+  {
+    "id": "column.public.feature_usage.quantity",
+    "label": "Add column \"quantity\" to \"feature_usage\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "quantity",
+        "table": "feature_usage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"quantity\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "feature_usage",
+          "quantity"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"quantity\"",
+        "sql": "ALTER TABLE \"public\".\"feature_usage\" ADD COLUMN \"quantity\" int4 DEFAULT 1 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"quantity\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "feature_usage",
+          "quantity"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "function.public.consume_feature_quota.v2",
+    "label": "Update SECURITY DEFINER function \"public.consume_feature_quota\" with p_quantity",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "function",
+        "name": "consume_feature_quota"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"quantity\" exists on \"public.feature_usage\"",
+        "sql": "SELECT EXISTS (\n              SELECT 1\n              FROM information_schema.columns\n              WHERE table_schema = 'public' AND table_name = 'feature_usage' AND column_name = 'quantity'\n            ) AS \"result\""
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop previous 7-argument \"public.consume_feature_quota\"",
+        "sql": "DROP FUNCTION IF EXISTS public.consume_feature_quota(text, uuid, text, int4, int4, int4, jsonb)"
+      },
+      {
+        "description": "create 8-argument SECURITY DEFINER function \"public.consume_feature_quota\"",
+        "sql": "CREATE FUNCTION public.consume_feature_quota(\n              p_billing_user_id text,\n              p_household_id uuid,\n              p_feature text,\n              p_cost int4,\n              p_free_user_quota int4,\n              p_global_free_quota int4,\n              p_plan_quotas jsonb,\n              p_quantity int4 DEFAULT 1\n            )\n            RETURNS TABLE(\"success\" boolean, \"usageId\" uuid)\n            LANGUAGE plpgsql\n            SECURITY DEFINER\n            SET search_path = public, pg_temp\n            AS $$\n            DECLARE\n              v_caller_id text := NULLIF(current_setting('app.user_id', true), '');\n              v_month_start timestamptz := date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC';\n              v_plan text;\n              v_plan_quota int4;\n              v_user_used bigint := 0;\n              v_global_free_used bigint := 0;\n              v_usage_id uuid;\n            BEGIN\n              IF v_caller_id IS NULL THEN\n                RAISE EXCEPTION 'Authentication required';\n              END IF;\n\n              IF p_household_id IS NULL THEN\n                IF p_billing_user_id <> v_caller_id THEN\n                  RAISE EXCEPTION 'Unauthorized billing scope';\n                END IF;\n              ELSE\n                IF NOT EXISTS (\n                  SELECT 1\n                  FROM public.households h\n                  JOIN public.household_members hm ON hm.\"householdId\" = h.id\n                  WHERE h.id = p_household_id\n                    AND h.\"ownerId\" = p_billing_user_id\n                    AND hm.\"userId\" = v_caller_id\n                ) THEN\n                  RAISE EXCEPTION 'Unauthorized household billing scope';\n                END IF;\n              END IF;\n\n              INSERT INTO public.subscriptions (\"userId\")\n              VALUES (p_billing_user_id)\n              ON CONFLICT (\"userId\") DO NOTHING;\n\n              SELECT s.\"plan\"\n              INTO v_plan\n              FROM public.subscriptions s\n              WHERE s.\"userId\" = p_billing_user_id;\n\n              IF v_plan IS NULL THEN\n                PERFORM pg_advisory_xact_lock(hashtext('feature_quota:free:global'));\n\n                SELECT COALESCE(SUM(fu.\"cost\"), 0)::bigint\n                INTO v_user_used\n                FROM public.feature_usage fu\n                WHERE fu.\"billingUserId\" = p_billing_user_id\n                  AND fu.\"plan\" IS NULL\n                  AND fu.\"createdAt\" >= v_month_start;\n\n                SELECT COALESCE(SUM(fu.\"cost\"), 0)::bigint\n                INTO v_global_free_used\n                FROM public.feature_usage fu\n                WHERE fu.\"plan\" IS NULL\n                  AND fu.\"createdAt\" >= v_month_start;\n\n                IF (v_user_used + p_cost) > p_free_user_quota\n                   OR (v_global_free_used + p_cost) > p_global_free_quota THEN\n                  RETURN QUERY SELECT false, NULL::uuid;\n                  RETURN;\n                END IF;\n              ELSE\n                PERFORM pg_advisory_xact_lock(hashtext('feature_quota:plan:' || p_billing_user_id || ':' || v_plan));\n\n                v_plan_quota := COALESCE((p_plan_quotas ->> v_plan)::int4, 0);\n\n                SELECT COALESCE(SUM(fu.\"cost\"), 0)::bigint\n                INTO v_user_used\n                FROM public.feature_usage fu\n                WHERE fu.\"billingUserId\" = p_billing_user_id\n                  AND fu.\"plan\" = v_plan\n                  AND fu.\"createdAt\" >= v_month_start;\n\n                IF (v_user_used + p_cost) > v_plan_quota THEN\n                  RETURN QUERY SELECT false, NULL::uuid;\n                  RETURN;\n                END IF;\n              END IF;\n\n              v_usage_id := gen_random_uuid();\n              INSERT INTO public.feature_usage (\n                \"id\",\n                \"billingUserId\",\n                \"consumingUserId\",\n                \"householdId\",\n                \"plan\",\n                \"feature\",\n                \"cost\",\n                \"quantity\"\n              )\n              VALUES (\n                v_usage_id,\n                p_billing_user_id,\n                v_caller_id,\n                p_household_id,\n                v_plan,\n                p_feature,\n                p_cost,\n                GREATEST(1, COALESCE(p_quantity, 1))\n              );\n\n              RETURN QUERY SELECT true, v_usage_id;\n            END;\n            $$"
+      },
+      {
+        "description": "restrict and grant EXECUTE on 8-argument \"public.consume_feature_quota\" to \"web_app\"",
+        "sql": "REVOKE ALL ON FUNCTION public.consume_feature_quota(text, uuid, text, int4, int4, int4, jsonb, int4) FROM PUBLIC;\n            GRANT EXECUTE ON FUNCTION public.consume_feature_quota(text, uuid, text, int4, int4, int4, jsonb, int4) TO \"web_app\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify 8-argument function \"public.consume_feature_quota\" exists",
+        "sql": "SELECT EXISTS (\n              SELECT 1\n              FROM pg_proc p\n              JOIN pg_namespace n ON n.oid = p.pronamespace\n              WHERE n.nspname = 'public' AND p.proname = $1 AND p.pronargs = 8\n            ) AS \"result\"",
+        "params": [
+          "consume_feature_quota"
+        ]
+      }
+    ]
+  }
+]

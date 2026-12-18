@@ -1,26 +1,32 @@
 import { createError, readBody } from "h3";
 import { defineHouseholdApiHandler } from "~~/server/utils/apiHandler";
-import { meteredAutoCompletePantryItem } from "~~/server/utils/autoComplete";
+import { meteredAutoCompletePantryItems } from "~~/server/utils/autoComplete";
 
 export default defineHouseholdApiHandler(async (event, { useSubscription }) => {
-  const body = await readBody<{ name?: unknown }>(event);
-  const name = typeof body?.name === "string" ? body.name.trim() : "";
+  const body = await readBody<{ items?: unknown }>(event);
+  const rawItems = Array.isArray(body?.items) ? body.items : [];
+  const items = rawItems
+    .filter((entry): entry is string => typeof entry === "string")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
 
-  if (!name) {
+  if (items.length === 0) {
     throw createError({
       statusCode: 400,
-      statusMessage: "name is required",
+      statusMessage: "items must be a non-empty array of item names",
     });
   }
 
-  const data = await meteredAutoCompletePantryItem({
-    itemName: name,
+  const results = await meteredAutoCompletePantryItems({
+    itemNames: items,
     useSubscription,
     event,
   });
 
   return {
     success: true,
-    data,
+    data: {
+      items: results,
+    },
   };
 });

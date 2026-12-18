@@ -175,17 +175,16 @@ describe("useAiScanStore", () => {
     expect(store.hasChanges).toBe(true);
   });
 
-  it("runs sequential auto-complete for new items and ignores failures", async () => {
+  it("runs batch auto-complete for new items in a single call and ignores missing matches", async () => {
     const pantryStore = usePantryStore();
     pantryStore.householdId = "00000000-0000-4000-8000-000000000001";
 
-    const callOrder: string[] = [];
-    vi.spyOn(pantryStore, "autoCompletePantryItem").mockImplementation(async (name) => {
-      callOrder.push(name);
-      if (name === "Porridge") {
-        return { status: "ok", data: { aisle: "Breakfast & Cereal", frequencyDays: 14 } };
-      }
-      return { status: "error" };
+    const spy = vi.spyOn(pantryStore, "autoCompletePantryItems").mockResolvedValue({
+      status: "ok",
+      data: [
+        { name: "Porridge", aisle: "Breakfast & Cereal", frequencyDays: 14 },
+        { name: "Mystery Item", aisle: null, frequencyDays: null },
+      ],
     });
 
     const aiScanStore = useAiScanStore();
@@ -219,7 +218,8 @@ describe("useAiScanStore", () => {
 
     await aiScanStore.runNewItemAutoCompletes(1);
 
-    expect(callOrder).toEqual(["Porridge", "Mystery Item"]);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith(["Porridge", "Mystery Item"], { silent: true });
     expect(aiScanStore.items[0]?.draft.aisle).toBe("Breakfast & Cereal");
     expect(aiScanStore.items[0]?.draft.frequencyDays).toBe(14);
     expect(aiScanStore.items[0]?.autoCompleteStatus).toBe("done");
