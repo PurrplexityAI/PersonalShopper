@@ -24,7 +24,7 @@ Practical refinements to eliminate latency bottlenecks, reduce perceived delay, 
 ### Mobile Pantry Filter Panel Scrolling Fix
 - **Status**: `Planned` (Bug Fix)
 - **Context**: On smaller mobile viewport heights, the pantry filter bar can exhibit glitchy positioning behavior (disappearing abruptly rather than naturally scrolling out of view with the document flow).
-- **Proposed Solution**: Audit CSS sticky positioning and overflow rules in `PantryView.vue` and `CategorySelect.vue` to ensure natural viewport scrolling without clipping dropdowns.
+- **Proposed Solution**: Audit CSS sticky positioning and overflow rules in `PantryView.vue` and `AisleSelect.vue` to ensure natural viewport scrolling without clipping dropdowns.
 
 ### Delete Safety for Active Purchased Items
 - **Status**: `Planned` (Bug Fix)
@@ -52,21 +52,19 @@ Refactoring technical debt, cleaning data models, and setting consistent API pat
 - **Context**: Early prototyping included item quantities (`quantity`, `unit`), but cadence and replenishment logic is fundamentally frequency-driven. The vestigial quantity code adds maintenance friction and risks polluting downstream features.
 - **Proposed Solution**: Run a structured Prisma migration to deprecate and drop unused quantity columns, simplifying the `PantryItem` DTO, component props, and database contracts.
 
-### UK Supermarket Category System
-- **Status**: `Planned`
-- **Context**: Initial categories were hardcoded defaults from early generation. Users need true custom categorization that matches real-world UK supermarket aisle layouts (e.g. Produce, Chilled & Dairy, Bakery, Food Cupboard, Frozen, Household & Toiletries).
-- **Proposed Solution**: Build a proper category management system allowing user-defined custom categories, customizable sorting by supermarket aisle navigation order, and category persistence in the database.
+### UK Supermarket Aisle System
+- **Status**: `Shipped`
+- **Context**: Initial categories were hardcoded defaults from early generation. Users need categorization that matches real-world UK supermarket aisle layouts (e.g. Produce, Chilled & Dairy, Bakery, Food Cupboard, Frozen, Household & Toiletries).
+- **Implemented Solution**: Replaced generic categories with a canonical UK supermarket aisle system (`shared/aisles.ts`), migrated existing records (`20261215T1424_categories_to_aisles`), updated UI filtering (`AisleSelect.vue`), and integrated AI-powered aisle auto-completion (`server/utils/autoComplete.ts`).
 
 ## 3. AI & Edge Capabilities
 
 Next-generation capabilities leveraging edge compute, multimodal vision, and agentic workflows.
 
 ### Multimodal Vision: Add to Pantry from Camera
-- **Status**: `Under Consideration`
+- **Status**: `Shipped`
 - **Context**: Entering pantry staples by hand is high friction for new users. Users should be able to snap photos of grocery receipts, their fridge shelves, or pantry cupboards to instantly populate inventory.
-- **Proposed Solution**: 
-  - Leverage lightweight multimodal models (e.g. Gemini Flash Vision API) via server routes.
-  - Extract item names, estimate initial replenishment cadence from receipt item types, and perform fuzzy matching/merging against existing pantry inventory to prevent duplicates.
+- **Implemented Solution**: Built a two-stage multimodal vision and pantry-reconciliation pipeline (`server/utils/aiScan.ts`, `POST /api/household/:householdId/pantry/scan`) using `strict: true` JSON Schemas, deterministic 1:1 matching/deduplication, bounded retry resilience (`server/utils/ai.ts`), and interactive review/reconciliation UI (`AiScanOverlay.vue`, `AiScanReconciliation.vue`).
 
 ### Model Context Protocol (MCP) Server
 - **Status**: `Planned`
@@ -83,9 +81,9 @@ Next-generation capabilities leveraging edge compute, multimodal vision, and age
 Platform features required to support multi-user households and control production operating costs.
 
 ### Feature Gating & AI Cost Containment
-- **Status**: `Planned`
+- **Status**: `Shipped`
 - **Context**: Multimodal vision and AI receipt scanning incur non-trivial API costs per invocation.
-- **Proposed Solution**: Implement client and server-side feature flags with daily/monthly usage quotas or subscription tiers to prevent uncontrolled inference expenditure.
+- **Implemented Solution**: Implemented atomic quota metering (`server/utils/usage.ts`) backed by `SECURITY DEFINER` PostgreSQL functions with `pg_advisory_xact_lock` (`20261216T1156_usage_quota_functions`), household-owner billing attribution, consume-before-call with idempotent `usage.undo()` rollback on downstream failure, a client usage settings screen (`app/pages/settings/usage.vue`), and a project-specific agent skill (`.agents/skills/metered-features/SKILL.md`).
 
 ### Authentication & Multi-User Household Tenancy
 - **Status**: `Shipped`

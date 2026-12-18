@@ -1,8 +1,25 @@
 # Personal Shopper
 
-> A smart pantry inventory and cadence-driven shopping list web application built with Nuxt 4, Prisma 8, and deployed to  Cloudflare Workers.
+> A multi-tenant pantry inventory, cadence-driven shopping list, and multimodal AI grocery assistant built with Nuxt 4, Prisma 8 (PostgreSQL RLS), Auth0, and Cloudflare Workers.
 
-Personal Shopper helps households track pantry staples, monitor stock levels, and predict replenishment needs with smart, frequency-based shopping suggestions.
+Personal Shopper helps shared households track pantry staples, scan receipts and cupboards with vision AI, predict replenishment needs with adaptive frequency learning, and manage supermarket runs from a mobile-first PWA.
+
+## Architecture & Engineering Highlights
+
+- **Applied AI with Deterministic Guardrails**:
+  - **Two-Stage Vision & Reconciliation Pipeline** (`server/utils/aiScan.ts`): Extracts UK grocery items from receipt/cupboard photos using strict JSON schemas (structured response), short-circuits reconciliation when the pantry is empty, and deterministically enforces 1:1 matching and deduplication.
+  - **Batched Auto-Completion** (`server/utils/autoComplete.ts`): Classifies pantry items into UK supermarket aisles and standard cadences in a single batched LLM call to minimise RPM.
+  - **Resilience & Observability** (`server/utils/ai.ts`): Implements bounded exponential backoff + jitter on upstream `503` demand spikes, paired with gated structured token-usage telemetry.
+- **Atomic AI Cost Containment & Metering** (`server/utils/usage.ts`, `migrations/`):
+  - Enforces per-user and global free-tier ceilings inside `SECURITY DEFINER` PostgreSQL functions using `pg_advisory_xact_lock` so concurrent requests cannot race past quotas.
+  - Attributes household member usage to the household owner (`billingUserId` vs. `consumingUserId`), consumes quota *before* invoking external AI APIs with idempotent `usage.undo()` rollback on failure, and serialises client telemetry to `{ percentUsed }`.
+- **Multi-Tenant Security & Edge Lifecycle** (`prisma/contract.prisma`, `server/utils/prismaClient.ts`, `app/utils/apiFetch.ts`):
+  - Enforces tenant isolation at the database layer via PostgreSQL Row-Level Security (`@@rls`) and a least-privilege `web_app` role bound lazily per request (`set_config('app.user_id', $1, false)`).
+  - Uses a lazy `pg.Client` interceptor so non-DB requests never open a socket, with deterministic `ctx.waitUntil` cleanup on Cloudflare Workers.
+  - Cookie-free Auth0 Bearer JWT authentication with in-flight token refresh deduplication and single `401` retry to keep future Capacitor/native builds viable.
+- **Agentic SDLC Guardrails**:
+  - Project-specific agent skill (`.agents/skills/metered-features/SKILL.md`) codifying the exact patterns for adding metered AI features without introducing quota races or RLS leaks.
+  - Mechanical ESLint rules (`vue/no-restricted-class` in `eslint.config.mjs`) banning raw Tailwind colour utilities and sub-scale text classes so coding agents stay on Nuxt UI design tokens.
 
 ## 📱 Mobile Showcase & Key Interactions
 
@@ -11,53 +28,53 @@ Below are live captures of key interactions running on mobile emulation:
 | 1. Smart Frequency Learning | 2. Pantry Filter & Search | 3. Checklist & Trip History |
 | :---: | :---: | :---: |
 | ![Smart Frequency Anomaly Prompt](docs/assets/demo/anomaly-prompt.gif) | ![Pantry Filter and Search](docs/assets/demo/pantry-filter.gif) | ![Checking and Unchecking Shopping Items](docs/assets/demo/shopping-toggle.gif) |
-| **Adaptive Cadence Prompt**<br>Adding an item earlier than planned triggers anomaly detection, allowing one-tap frequency learning. | **Instant Mobile Search**<br>Instant filtering across pantry inventory and categories with the illuminated mobile search action. | **One-Tap Checkoff & History**<br>Purchased items trigger celebration confetti and organize into collapsible session history. |
+| **Adaptive Cadence Prompt**<br>Adding an item earlier than planned triggers anomaly detection, allowing one-tap frequency learning. | **Instant Mobile Search**<br>Instant filtering across pantry inventory and aisles with the illuminated mobile search action. | **One-Tap Checkoff & History**<br>Purchased items trigger celebration confetti and organize into collapsible session history. |
 
 ## Features
 
-- **Cadence-Driven Suggestions**: Set replenishment cycles (daily, weekly, bi-weekly, monthly, or custom intervals). Personal Shopper automatically calculates when items are due or overdue.
-- **Smart Frequency Learning**: Automatically tracks consumption patterns based on shopping frequency and cadence intervals.
-- **Stock Tracking & Alerts**: Track in-stock vs. out-of-stock items; out-of-stock essentials are immediately flagged for purchase.
-- **Interactive Shopping List**:
-  - Add items directly or promote cadence suggestions with a single click.
-  - Checking off an item automatically marks it in stock, records the purchase date, and resets its cadence timer.
-  - Remove items without altering pantry stock history if you decide not to purchase them.
-- **Full Pantry Management**: Categorize items, record custom units, specify quantities, and append item notes.
-- **Responsive & Mobile Ready**: Single Page Application (SPA mode) optimized for mobile touch devices and prepared for Capacitor mobile compilation.
+- **AI Receipt & Cupboard Scanning**: Snap photos of grocery receipts, fridge shelves, or cupboards to extract items, reconcile against existing pantry stock, and batch-update inventory.
+- **AI Item Auto-Completion**: Automatically infers the UK supermarket aisle and typical replenishment cadence when adding new items.
+- **Cadence-Driven Suggestions & Smart Frequency Learning**: Tracks replenishment cycles (daily through annual) and uses burn-ratio EWMA + anomaly prompts to adapt cadences to real consumption.
+- **Multi-User Shared Households**: Invite household members via QR code or shareable link, with full PostgreSQL RLS tenant isolation and member leave/lifecycle management.
+- **Metered AI Usage Dashboard**: Tracks monthly AI quota consumption with graceful limit alerts and zero raw-limit leakage to the client.
+- **Interactive Shopping List & Pantry**: Organised by UK supermarket aisles with stock alerts, one-tap check-off, session history, and undo support.
+- **Mobile-First PWA & Onboarding**: Installable SPA with an extensible onboarding flow, in-app Messenger webview detection, and Capacitor mobile readiness.
 
 ## Tech Stack
 
-- **Framework**: [Nuxt 4.5.1](https://nuxt.com/) (configured in SPA mode with Nitro engine)
+- **Framework**: [Nuxt 4.5.1](https://nuxt.com/) (SPA mode with Nitro server engine)
 - **UI & Design**: [Nuxt UI 4.11.2](https://ui.nuxt.com/), [Tailwind CSS v4](https://tailwindcss.com/), [Canvas Confetti](https://github.com/catdad/canvas-confetti)
 - **State Management**: [Pinia](https://pinia.vuejs.org/) via `@pinia/nuxt`
-- **Database & ORM**: [Prisma 8](https://www.prisma.io/) (`@prisma/orm-postgres`) with PostgreSQL (Supabase)
-- **Edge Deployment**: [Cloudflare Workers](https://workers.cloudflare.com/) via [Wrangler](https://developers.cloudflare.com/workers/wrangler/) with request-scoped DB pooling (`ctx.waitUntil(db.close())`)
-- **Testing & Verification**: [Vitest](https://vitest.dev/) & [@nuxt/test-utils](https://nuxt.com/docs/getting-started/testing) with mocked Prisma client isolation, ESLint 10, and TypeScript 6
+- **AI Integration**: OpenAI-compatible SDK (`openai`) with structured JSON Schema outputs, multimodal vision, and custom retry/telemetry wrappers
+- **Authentication**: [Auth0](https://auth0.com/) (`@auth0/auth0-vue` + `@auth0/auth0-api-js`) cookie-free Bearer JWT flow
+- **Database & ORM**: [Prisma 8](https://www.prisma.io/) (`@prisma/orm-postgres`) with PostgreSQL Row-Level Security & Supabase local dev
+- **Edge Deployment & CI/CD**: [Cloudflare Workers](https://workers.cloudflare.com/) via [Wrangler](https://developers.cloudflare.com/workers/wrangler/) + GitHub Actions
+- **Testing & Verification**: [Vitest](https://vitest.dev/) (`unit` + `nuxt` projects), [Playwright](https://playwright.dev/) (`e2e`), ESLint 10, and TypeScript 6
 
 
 ## Project Structure
 
 ```text
 PersonalShopper/
+├── .agents/skills/        # Project-specific coding agent skills (metered-features, prisma-8)
+├── .github/workflows/     # Production build, test, migration, and Cloudflare deploy workflow
 ├── app/                   # Nuxt 4 frontend application
-│   ├── assets/css/        # Tailwind v4 and Nuxt UI styling
-│   ├── components/        # Nuxt UI components (Pantry, Shopping List, Modals, Navbar)
-│   ├── stores/            # Pinia state management (usePantryStore)
-│   ├── utils/             # Cadence algorithms, frequency tracking, audio, formatting
-│   └── app.vue            # Root UApp wrapper and view orchestration
-├── migrations/            # Prisma 8 database schema migrations
-├── prisma/                # Prisma contract definition (contract.prisma, contract.json)
-├── public/                # Static assets, icons, and web manifest
+│   ├── components/        # Nuxt UI components (Pantry, Shopping List, AI Scan, Onboarding, Modals)
+│   ├── middleware/        # Global auth & Messenger webview detection middleware
+│   ├── pages/             # Household, Invite/Join, Auth callback, and Settings/Usage pages
+│   ├── stores/            # Pinia stores (pantry, aiScan, onboarding)
+│   └── utils/             # Cadence & EWMA frequency math, API fetch client, PWA helpers
+├── migrations/            # Prisma 8 migrations (RLS policies, web_app role, advisory-locked quota RPCs)
+├── prisma/                # Prisma 8 contract definition (contract.prisma, contract.json)
 ├── server/                # Nitro server engine
-│   ├── api/               # REST API endpoints (/api/household/[householdId]/..., /api/invites/...)
-│   └── utils/             # Prisma client factory and repository pattern (PrismaPantryRepository)
-├── shared/                # Shared TypeScript models and DTO interfaces
-├── test/                  # Automated Vitest test suite with mocked Prisma context
-├── nuxt.config.ts         # Nuxt 4 configuration (SPA mode, Nuxt UI, Pinia, Cloudflare preset)
-├── package.json           # Dependencies and project scripts
-├── prisma.config.ts       # Prisma 8 configuration
-├── tsconfig.json          # TypeScript compiler configuration
-├── vitest.config.ts       # Vitest configuration for Nuxt runtime environment
+│   ├── api/               # Household-scoped, invite, AI scan/auto-complete, and usage API routes
+│   ├── assets/prompts/    # Versioned system prompt templates for vision, reconciliation, and classification
+│   └── utils/             # AI pipelines, atomic usage metering, Auth0 verification, lazy edge DB client
+├── shared/                # Shared TypeScript models, DTOs, and UK supermarket aisle definitions
+├── supabase/              # Local Supabase development configuration
+├── test/                  # Separated Vitest suites: unit/, nuxt/, and e2e/ (Playwright)
+├── nuxt.config.ts         # Nuxt 4 configuration (SPA mode, runtimeConfig, Cloudflare preset)
+├── eslint.config.mjs      # ESLint 10 rules including design-token guardrails
 └── wrangler.json          # Cloudflare Workers deployment configuration
 ```
 
@@ -165,9 +182,13 @@ npm test
 
 You can also run specific test suites individually:
 
-- **Unit & Component Suite (Vitest)**: Verifies cadence math, frequency algorithms, component interactions, and Pinia store state transitions against an in-memory mocked context:
+- **Unit Suite (Vitest — Node)**: Verifies pure cadence math, frequency algorithms, repository logic, and household invite/lifecycle services:
   ```shell
   npm run test:unit
+  ```
+- **Nuxt Runtime & Component Suite (Vitest + `@nuxt/test-utils`)**: Verifies AI vision/reconciliation pipelines, batched auto-completion, quota metering, Cloudflare Workers DB lifecycle, Pinia stores, and component interactions:
+  ```shell
+  npm run test:nuxt
   ```
 - **End-to-End Mobile Suite (Vitest + Playwright)**: Verifies live mobile browser flows, user interactions, and UI reactivity using `@nuxt/test-utils/e2e`:
   ```shell
