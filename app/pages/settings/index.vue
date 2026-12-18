@@ -258,6 +258,38 @@ watch(
             </SettingsItem>
           </div>
         </section>
+
+        <!-- Legal Section -->
+        <section aria-labelledby="legal-settings-heading" class="space-y-3">
+          <h2
+            id="legal-settings-heading"
+            class="text-base font-semibold text-highlighted"
+          >
+            Legal
+          </h2>
+
+          <div class="space-y-2">
+            <SettingsItem
+              title="Privacy Policy"
+              description="How your data is stored and processed."
+              icon="i-lucide-shield"
+              to="/privacy.html"
+              external
+              target="_blank"
+              rel="noopener noreferrer"
+            />
+
+            <SettingsItem
+              title="End User Licence Agreement"
+              description="Terms for using the hosted Personal Shopper service."
+              icon="i-lucide-file-text"
+              to="/eula.html"
+              external
+              target="_blank"
+              rel="noopener noreferrer"
+            />
+          </div>
+        </section>
       </div>
     </main>
 

@@ -10,6 +10,7 @@ const props = defineProps<{
   description?: string;
   icon?: string;
   to?: string;
+  external?: boolean;
 }>();
 
 const attrs = useAttrs();
@@ -36,6 +37,7 @@ const cardClasses = computed(() => [
   <NuxtLink
     v-if="to"
     :to="to"
+    :external="external"
     v-bind="passthroughAttrs"
     :class="cardClasses"
   >
@@ -58,7 +60,7 @@ const cardClasses = computed(() => [
     <div class="flex items-center gap-3 shrink-0">
       <slot name="control" />
       <UIcon
-        name="i-lucide-chevron-right"
+        :name="external ? 'i-lucide-external-link' : 'i-lucide-chevron-right'"
         class="w-4 h-4 text-muted shrink-0"
       />
     </div>
@@ -90,7 +92,7 @@ const cardClasses = computed(() => [
     <div class="flex items-center gap-3 shrink-0">
       <slot name="control" />
       <UIcon
-        name="i-lucide-chevron-right"
+        :name="external ? 'i-lucide-external-link' : 'i-lucide-chevron-right'"
         class="w-4 h-4 text-muted shrink-0"
       />
     </div>
