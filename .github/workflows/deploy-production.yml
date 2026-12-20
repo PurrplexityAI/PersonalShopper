@@ -24,10 +24,6 @@ jobs:
     name: Build, Migrate & Deploy (Production)
     runs-on: ubuntu-latest
     environment: production
-    env:
-      NUXT_PUBLIC_AUTH0_DOMAIN: ${{ vars.NUXT_PUBLIC_AUTH0_DOMAIN }}
-      NUXT_PUBLIC_AUTH0_CLIENT_ID: ${{ vars.NUXT_PUBLIC_AUTH0_CLIENT_ID }}
-      NUXT_PUBLIC_AUTH0_AUDIENCE: ${{ vars.NUXT_PUBLIC_AUTH0_AUDIENCE }}
 
     steps:
       - name: Checkout repository
@@ -36,7 +32,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"
           cache: "npm"
 
       - name: Install dependencies
