@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { useMediaQuery } from "@vueuse/core";
 import type { PantryItem } from "~~/shared/types";
+import { getAnomalyCopy } from "~~/shared/frequency";
 
 interface Props {
   open: boolean;
@@ -26,35 +27,21 @@ const isOpen = computed({
   set: (val: boolean) => emit("update:open", val),
 });
 
-const subtitle = computed(() => {
-  return `Expected every ${props.expectedDays} days • Lasted ${props.lastedDays} days`;
-});
+const copy = computed(() =>
+  getAnomalyCopy(
+    props.item?.name ?? "",
+    props.anomalyType === "high" ? "high" : "low",
+    props.expectedDays,
+    props.lastedDays
+  )
+);
 
-const bodyMessage = computed(() => {
-  if (!props.item) return "";
-  if (props.anomalyType === "high") {
-    return `You didn't need "${props.item.name}" as often this time.`;
-  }
-  return `You need "${props.item.name}" sooner than expected.`;
-});
-
-const option1Title = computed(() => {
-  return props.anomalyType === "high" ? "Suggest this less often" : "Suggest this more often";
-});
-
-const option1Subtitle = computed(() => {
-  return props.anomalyType === "high"
-    ? "Choose when your usage has slowed down."
-    : "Choose when your usage has increased.";
-});
-
-const option2Title = computed(() => "Keep the usual frequency");
-
-const option2Subtitle = computed(() => {
-  return props.anomalyType === "high"
-    ? "Choose when you had a one-off delay or bought extra last time."
-    : "Choose when you had a one-off runout or bought less last time.";
-});
+const subtitle = computed(() => copy.value.subtitle);
+const bodyMessage = computed(() => (props.item ? copy.value.bodyMessage : ""));
+const option1Title = computed(() => copy.value.option1Title);
+const option1Subtitle = computed(() => copy.value.option1Subtitle);
+const option2Title = computed(() => copy.value.option2Title);
+const option2Subtitle = computed(() => copy.value.option2Subtitle);
 
 function handleSelect(option: 1 | 2) {
   emit("select", option);

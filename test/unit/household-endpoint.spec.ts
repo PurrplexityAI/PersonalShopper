@@ -63,6 +63,7 @@ describe("GET /api/household", () => {
         ownerId: "stub_24601",
         isOwner: true,
         hasOtherMembers: false,
+        mcpEnabled: false,
       },
     });
     expect(userInfoSpy).not.toHaveBeenCalled();
@@ -111,6 +112,7 @@ describe("GET /api/household", () => {
         ownerId: "owner_999",
         isOwner: false,
         hasOtherMembers: true,
+        mcpEnabled: false,
       },
     });
     expect(dispose).toHaveBeenCalledTimes(1);

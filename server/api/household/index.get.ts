@@ -49,6 +49,7 @@ export default defineApiHandler(async (event, { userId, db }) => {
       ownerId: household.ownerId,
       isOwner,
       hasOtherMembers,
+      mcpEnabled: Boolean(household.mcpEnabled),
     };
 
     return {
@@ -88,6 +89,7 @@ export default defineApiHandler(async (event, { userId, db }) => {
     ownerId: userId,
     isOwner: true,
     hasOtherMembers: false,
+    mcpEnabled: false,
   };
 
   return {

@@ -183,6 +183,13 @@ watch(
               />
 
               <SettingsItem
+                title="Connect your AI agent (MCP)"
+                description="Use your AI agent to manage Personal Shopper."
+                icon="i-lucide-bot"
+                to="/settings/mcp"
+              />
+
+              <SettingsItem
                 title="Make a fresh start"
                 description="Start again from an empty shopping list and pantry."
                 icon="i-lucide-rotate-ccw"
@@ -196,6 +203,13 @@ watch(
             </template>
 
             <template v-else>
+              <SettingsItem
+                title="Connect your AI agent (MCP)"
+                description="Use your AI agent to manage Personal Shopper."
+                icon="i-lucide-bot"
+                to="/settings/mcp"
+              />
+
               <SettingsItem
                 :title="`Leave ${household.name}`"
                 description="Stop sharing and start again from your own empty shopping list and pantry."

@@ -5,13 +5,14 @@ namespace unbound {
 }
 
 model Household {
-  id        Uuid              @id @default(uuid())
-  name      String            @default("My Household")
-  ownerId   String
-  createdAt TimestamptzString @default(now())
-  updatedAt TimestamptzString @default(now())
-  createdBy String
-  updatedBy String
+  id         Uuid              @id @default(uuid())
+  name       String            @default("My Household")
+  ownerId    String
+  mcpEnabled Boolean           @default(false)
+  createdAt  TimestamptzString @default(now())
+  updatedAt  TimestamptzString @default(now())
+  createdBy  String
+  updatedBy  String
 
   @@map("households")
   @@rls

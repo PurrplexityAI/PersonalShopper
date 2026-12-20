@@ -77,7 +77,7 @@ async function resolveAuthorizedUser(
 }
 
 async function withRequestDb<T>(
-  event: H3Event,
+  event: H3Event | undefined,
   context: RequestDbContext,
   fn: (db: AppDb) => T | Promise<T>
 ): Promise<T> {
@@ -182,10 +182,10 @@ async function executeUndoFeatureQuota(db: AppDb, usageId: string): Promise<void
 class BaseApiContext<TDb extends AppDb = AppDb> implements ApiContext {
   readonly userId: string | null;
   readonly db: TDb;
-  protected readonly event: H3Event;
+  protected readonly event: H3Event | undefined;
   private subscriptionPromise: Promise<SubscriptionRecord> | null = null;
 
-  constructor(event: H3Event, userId: string | null, db: TDb) {
+  constructor(event: H3Event | undefined, userId: string | null, db: TDb) {
     this.event = event;
     this.userId = userId;
     this.db = db;
@@ -308,7 +308,7 @@ class HouseholdApiContextImpl extends BaseApiContext<HouseholdAppDb> implements 
   private readonly ownerId: string;
 
   constructor(
-    event: H3Event,
+    event: H3Event | undefined,
     userId: string | null,
     householdId: string,
     ownerId: string,
@@ -344,6 +344,62 @@ export function defineApiHandler<T = unknown>(
   });
 }
 
+export interface HouseholdExecutionContext extends HouseholdApiContext {
+  mcpEnabled: boolean;
+  ownerId: string;
+}
+
+/**
+ * Opens an RLS-bound request DB for a verified user and household, checks
+ * household visibility, and runs `fn` with a household-scoped PantryRepository
+ * and subscription helper. Disposes the DB connection automatically.
+ */
+export async function withHouseholdContext<T>(
+  params: { userId: string | null; householdId: string; event?: H3Event },
+  fn: (context: HouseholdExecutionContext) => T | Promise<T>
+): Promise<T> {
+  const { userId, householdId, event } = params;
+  if (!householdId || !isUuid(householdId)) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: "Valid householdId is required",
+    });
+  }
+
+  return withRequestDb(event, { userId }, async (db) => {
+    const household = await db.client.orm.public.Household.where({
+      id: householdId,
+    }).first();
+    if (!household) {
+      throw createError({
+        statusCode: 404,
+        statusMessage: "Household not found",
+      });
+    }
+
+    const pantryRepository = new PrismaPantryRepository(db.client, {
+      householdId,
+      userId,
+    });
+
+    const apiCtx = new HouseholdApiContextImpl(event, userId, householdId, household.ownerId, {
+      client: db.client,
+      pantryRepository,
+    });
+
+    const execCtx: HouseholdExecutionContext = {
+      userId: apiCtx.userId,
+      householdId: apiCtx.householdId,
+      db: apiCtx.db,
+      useSubscription: apiCtx.useSubscription,
+      mcpEnabled: Boolean(household.mcpEnabled),
+      ownerId: household.ownerId,
+    };
+
+    return fn(execCtx);
+  });
+}
+
 /**
  * Wraps a household-scoped Nitro event handler with authentication, route
  * validation, and RLS-bound request DB setup. Validates :householdId, opens the
@@ -357,39 +413,10 @@ export function defineHouseholdApiHandler<T = unknown>(
 ) {
   return defineEventHandler(async (event) => {
     const userId = await resolveAuthorizedUser(event, options);
+    const householdId = getRouterParam(event, "householdId") ?? "";
 
-    const householdId = getRouterParam(event, "householdId");
-    if (!householdId || !isUuid(householdId)) {
-      throw createError({
-        statusCode: 400,
-        statusMessage: "Valid householdId is required",
-      });
-    }
-
-    return withRequestDb(event, { userId }, async (db) => {
-      // Verify the household is visible to this caller (RLS filters out non-member rows).
-      const household = await db.client.orm.public.Household.where({
-        id: householdId,
-      }).first();
-      if (!household) {
-        throw createError({
-          statusCode: 404,
-          statusMessage: "Household not found",
-        });
-      }
-
-      const pantryRepository = new PrismaPantryRepository(db.client, {
-        householdId,
-        userId,
-      });
-
-      return handler(
-        event,
-        new HouseholdApiContextImpl(event, userId, householdId, household.ownerId, {
-          client: db.client,
-          pantryRepository,
-        })
-      );
-    });
+    return withHouseholdContext({ userId, householdId, event }, (context) =>
+      handler(event, context)
+    );
   });
 }

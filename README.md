@@ -10,6 +10,7 @@ Personal Shopper helps shared households track pantry staples, scan receipts and
   - **Two-Stage Vision & Reconciliation Pipeline** (`server/utils/aiScan.ts`): Extracts UK grocery items from receipt/cupboard photos using strict JSON schemas (structured response), short-circuits reconciliation when the pantry is empty, and deterministically enforces 1:1 matching and deduplication.
   - **Batched Auto-Completion** (`server/utils/autoComplete.ts`): Classifies pantry items into UK supermarket aisles and standard cadences in a single batched LLM call to minimise RPM.
   - **Resilience & Observability** (`server/utils/ai.ts`): Implements bounded exponential backoff + jitter on upstream `503` demand spikes, paired with gated structured token-usage telemetry.
+- **Model Context Protocol (MCP) for AI Agents** Uses `@nuxtjs/mcp-toolkit` 1.0 and Zod, protected by built-in OAuth 2.1.
 - **Atomic AI Cost Containment & Metering** (`server/utils/usage.ts`, `migrations/`):
   - Enforces per-user and global free-tier ceilings inside `SECURITY DEFINER` PostgreSQL functions using `pg_advisory_xact_lock` so concurrent requests cannot race past quotas.
   - Attributes household member usage to the household owner (`billingUserId` vs. `consumingUserId`), consumes quota *before* invoking external AI APIs with idempotent `usage.undo()` rollback on failure, and serialises client telemetry to `{ percentUsed }`.
@@ -35,6 +36,7 @@ Below are live captures of key interactions running on mobile emulation:
 - **AI Receipt & Cupboard Scanning**: Snap photos of grocery receipts, fridge shelves, or cupboards to extract items, reconcile against existing pantry stock, and batch-update inventory.
 - **AI Item Auto-Completion**: Automatically infers the UK supermarket aisle and typical replenishment cadence when adding new items.
 - **Cadence-Driven Suggestions & Smart Frequency Learning**: Tracks replenishment cycles (daily through annual) and uses burn-ratio EWMA + anomaly prompts to adapt cadences to real consumption.
+- **AI Agent Integration (MCP)**: Connect external AI assistants (Claude, Gemini, ChatGPT, Cursor, etc.) via OAuth 2.1 to read pantry/suggestions, add/check off/remove shopping list items (with smart frequency anomaly steering), dismiss suggestions, and edit pantry items — controlled per household from Settings.
 - **Multi-User Shared Households**: Invite household members via QR code or shareable link, with full PostgreSQL RLS tenant isolation and member leave/lifecycle management.
 - **Metered AI Usage Dashboard**: Tracks monthly AI quota consumption with graceful limit alerts and zero raw-limit leakage to the client.
 - **Interactive Shopping List & Pantry**: Organised by UK supermarket aisles with stock alerts, one-tap check-off, session history, and undo support.
@@ -42,10 +44,10 @@ Below are live captures of key interactions running on mobile emulation:
 
 ## Tech Stack
 
-- **Framework**: [Nuxt 4.5.1](https://nuxt.com/) (SPA mode with Nitro server engine)
+- **Framework**: [Nuxt 4.7.1](https://nuxt.com/) (SPA mode with Nitro server engine)
 - **UI & Design**: [Nuxt UI 4.11.2](https://ui.nuxt.com/), [Tailwind CSS v4](https://tailwindcss.com/), [Canvas Confetti](https://github.com/catdad/canvas-confetti)
 - **State Management**: [Pinia](https://pinia.vuejs.org/) via `@pinia/nuxt`
-- **AI Integration**: OpenAI-compatible SDK (`openai`) with structured JSON Schema outputs, multimodal vision, and custom retry/telemetry wrappers
+- **AI & Agent Integration**: OpenAI-compatible SDK (`openai`) with structured JSON Schema outputs, multimodal vision, and custom retry/telemetry wrappers; [@nuxtjs/mcp-toolkit](https://mcp-toolkit.nuxt.dev/) (`1.0` beta) + [Zod](https://zod.dev/) for OAuth 2.1 MCP tools
 - **Authentication**: [Auth0](https://auth0.com/) (`@auth0/auth0-vue` + `@auth0/auth0-api-js`) cookie-free Bearer JWT flow
 - **Database & ORM**: [Prisma 8](https://www.prisma.io/) (`@prisma/orm-postgres`) with PostgreSQL Row-Level Security & Supabase local dev
 - **Edge Deployment & CI/CD**: [Cloudflare Workers](https://workers.cloudflare.com/) via [Wrangler](https://developers.cloudflare.com/workers/wrangler/) + GitHub Actions
@@ -56,7 +58,7 @@ Below are live captures of key interactions running on mobile emulation:
 
 ```text
 PersonalShopper/
-├── .agents/skills/        # Project-specific coding agent skills (metered-features, prisma-8)
+├── .agents/skills/        # Project-specific coding agent skills (manage-mcp, metered-features, prisma-8)
 ├── .github/workflows/     # Production build, test, migration, and Cloudflare deploy workflow
 ├── app/                   # Nuxt 4 frontend application
 │   ├── components/        # Nuxt UI components (Pantry, Shopping List, AI Scan, Onboarding, Modals)
@@ -67,10 +69,11 @@ PersonalShopper/
 ├── migrations/            # Prisma 8 migrations (RLS policies, web_app role, advisory-locked quota RPCs)
 ├── prisma/                # Prisma 8 contract definition (contract.prisma, contract.json)
 ├── server/                # Nitro server engine
-│   ├── api/               # Household-scoped, invite, AI scan/auto-complete, and usage API routes
+│   ├── api/               # Household-scoped, invite, AI scan/auto-complete, auth bridge, and usage API routes
 │   ├── assets/prompts/    # Versioned system prompt templates for vision, reconciliation, and classification
-│   └── utils/             # AI pipelines, atomic usage metering, Auth0 verification, lazy edge DB client
-├── shared/                # Shared TypeScript models, DTOs, and UK supermarket aisle definitions
+│   ├── mcp/               # Nuxt MCP Toolkit server config (OAuth 2.1) and auto-discovered agent tools
+│   └── utils/             # Shared pantry services, AI pipelines, atomic usage metering, Auth0 & MCP auth, lazy edge DB client
+├── shared/                # Shared TypeScript models, DTOs, UK supermarket aisles, and burn-ratio/anomaly math
 ├── supabase/              # Local Supabase development configuration
 ├── test/                  # Separated Vitest suites: unit/, nuxt/, and e2e/ (Playwright)
 ├── nuxt.config.ts         # Nuxt 4 configuration (SPA mode, runtimeConfig, Cloudflare preset)
@@ -121,6 +124,12 @@ Create an Auth0 **API** (`RS256`, offline access enabled) and an **SPA Applicati
 - `NUXT_PUBLIC_AUTH0_DOMAIN`
 - `NUXT_PUBLIC_AUTH0_CLIENT_ID`
 - `NUXT_PUBLIC_AUTH0_AUDIENCE`
+
+#### MCP (AI Agents) Setup
+
+For remote MCP OAuth 2.1 discovery and token signing in production (optional in local dev):
+- `NUXT_PUBLIC_SITE_URL`: Public origin URL advertised in RFC 9728 / RFC 8414 metadata.
+- `NUXT_MCP_SECRET`: Random secret (>= 32 characters) used to sign MCP OAuth tokens and the short-lived browser session bridge cookie.
 
 ### Database Setup & Migrations
 
@@ -216,8 +225,8 @@ npm run typecheck
 Production deployments are triggered manually from the GitHub Actions UI (**Actions → Deploy Production → Run workflow**) via [`.github/workflows/deploy-production.yml`](.github/workflows/deploy-production.yml).
 
 Configure a **`production`** GitHub Environment (**Settings → Environments**) with:
-- **Secrets**: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `NUXT_DIRECT_URL` (for Prisma migrations). Worker runtime secrets such as `NUXT_DATABASE_URL` are preserved in Cloudflare across deploys.
-- **Variables**: `NUXT_PUBLIC_AUTH0_DOMAIN`, `NUXT_PUBLIC_AUTH0_CLIENT_ID`, and `NUXT_PUBLIC_AUTH0_AUDIENCE` (baked into the SPA client bundle during `npm run build`).
+- **Secrets**: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `NUXT_DIRECT_URL` (for Prisma migrations). Worker runtime secrets such as `NUXT_DATABASE_URL` and `NUXT_MCP_SECRET` are preserved in Cloudflare across deploys.
+- **Variables**: `NUXT_PUBLIC_AUTH0_DOMAIN`, `NUXT_PUBLIC_AUTH0_CLIENT_ID`, `NUXT_PUBLIC_AUTH0_AUDIENCE`, and `NUXT_PUBLIC_SITE_URL` (baked into the build / runtime configuration).
 
 For local builds or dev Worker deploys:
 

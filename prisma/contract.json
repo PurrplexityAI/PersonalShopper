@@ -214,6 +214,13 @@
                   "kind": "scalar"
                 }
               },
+              "mcpEnabled": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "name": {
                 "nullable": false,
                 "type": {
@@ -254,6 +261,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "mcpEnabled": {
+                  "column": "mcpEnabled"
                 },
                 "name": {
                   "column": "name"
@@ -1619,6 +1629,15 @@
                   "nativeType": "uuid",
                   "nullable": false
                 },
+                "mcpEnabled": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
                 "name": {
                   "codecId": "pg/text@1",
                   "default": {
@@ -2047,7 +2066,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "d37f2e4926d96bb24d6e44aa2c10f95e4145799092bda01bed266726df020de7"
+    "storageHash": "db0f1c57fb560a602484d5c34f3ffb21f28d16e73f96b142e9c80e99a4125a9f"
   },
   "execution": {
     "executionHash": "b31c13e3b1bd09a9d47828b8af287083018c5a9f20d46316e1d22cf0bc3bc11a",

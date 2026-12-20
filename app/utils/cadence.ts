@@ -98,7 +98,7 @@ export function evaluateItemCadence(
   if (diffDays === 0) {
     return {
       isDue: true,
-      reason: "Cadence due today",
+      reason: "Due today",
       urgency: "high",
       daysRemaining: 0,
     };

@@ -67,9 +67,9 @@ Next-generation capabilities leveraging edge compute, multimodal vision, and age
 - **Implemented Solution**: Built a two-stage multimodal vision and pantry-reconciliation pipeline (`server/utils/aiScan.ts`, `POST /api/household/:householdId/pantry/scan`) using `strict: true` JSON Schemas, deterministic 1:1 matching/deduplication, bounded retry resilience (`server/utils/ai.ts`), and interactive review/reconciliation UI (`AiScanOverlay.vue`, `AiScanReconciliation.vue`).
 
 ### Model Context Protocol (MCP) Server
-- **Status**: `Planned`
-- **Context**: Enabling external AI assistants (e.g. Claude Desktop, Gemini CLI, Antigravity) to query and update the pantry and shopping list directly.
-- **Proposed Solution**: Implement an MCP server exposing tools (`list_pantry_items`, `get_shopping_list`, `add_shopping_item`, `suggest_meal_from_stock`) allowing personal AI agents to act as automated household shoppers and meal planners.
+- **Status**: `Shipped`
+- **Context**: Enabling external AI assistants (e.g. Claude, Gemini, ChatGPT, Cursor) to query and update the household pantry and shopping list directly.
+- **Implemented Solution**: Built a remote `/mcp` server with `@nuxtjs/mcp-toolkit` 1.0 and Zod (`server/mcp/index.ts`, `server/mcp/tools/`), secured by built-in OAuth 2.1 (`accounts()`) bridged to Auth0 SPA login (`app/pages/auth/mcp-login.vue`, `server/api/auth/mcp-session.post.ts`). Exposes 6 tools (`read_pantry_items`, `dismiss_suggestion`, `add_to_shopping_list`, `check_shopping_list_item`, `remove_from_shopping_list`, `edit_pantry_item`) sharing server domain logic (`server/utils/pantryService.ts`) and burn-ratio anomaly steering (`shared/frequency.ts`), gated by an owner-only household toggle (`Household.mcpEnabled`, `app/pages/settings/mcp.vue`).
 
 ### Deepen Automated Frequency Tracking
 - **Status**: `In Progress`

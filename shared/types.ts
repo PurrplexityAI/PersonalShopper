@@ -89,6 +89,7 @@ export interface HouseholdSummary {
   ownerId: string;
   isOwner: boolean;
   hasOtherMembers: boolean;
+  mcpEnabled: boolean;
 }
 
 export interface HouseholdInviteDto {

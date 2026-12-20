@@ -1,12 +1,18 @@
 export default defineNuxtConfig({
   ssr: false, // Pure client-side SPA mode (ready for Capacitor mobile build)
-  modules: ["@nuxt/ui", "@pinia/nuxt", "@vueuse/nuxt", "@nuxt/test-utils/module", "@nuxt/eslint"],
+  modules: ["@nuxt/ui", "@pinia/nuxt", "@vueuse/nuxt", "@nuxt/test-utils/module", "@nuxt/eslint", "@nuxtjs/mcp-toolkit"],
   css: ["~/assets/css/main.css"],
   future: {
     compatibilityVersion: 4,
   },
   compatibilityDate: "2026-09-25",
+  mcp: {
+    name: "Personal Shopper",
+    version: "1.0.0",
+    discovery: false,
+  },
   runtimeConfig: {
+    mcpSecret: "",
     ai: {
       apiUrl: "https://generativelanguage.googleapis.com/v1beta/openai/",
       apiKey: "",
@@ -30,6 +36,7 @@ export default defineNuxtConfig({
       },
     },
     public: {
+      siteUrl: "",
       auth0: {
         domain: "",
         clientId: "",

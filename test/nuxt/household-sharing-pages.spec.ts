@@ -20,6 +20,7 @@ describe("Household Sharing & Settings Pages", () => {
           ownerId: "auth0|test-user",
           isOwner: true,
           hasOtherMembers: false,
+          mcpEnabled: false,
         } satisfies HouseholdSummary,
       }));
 
@@ -55,6 +56,7 @@ describe("Household Sharing & Settings Pages", () => {
           ownerId: "other-user",
           isOwner: false,
           hasOtherMembers: true,
+          mcpEnabled: false,
         } satisfies HouseholdSummary,
       }));
 
@@ -82,6 +84,7 @@ describe("Household Sharing & Settings Pages", () => {
           ownerId: "auth0|test-user",
           isOwner: true,
           hasOtherMembers: false,
+          mcpEnabled: false,
         } satisfies HouseholdSummary,
       }));
 
