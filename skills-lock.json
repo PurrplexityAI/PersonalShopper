@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "manage-mcp": {
+      "computedHash": "50146168e16e8e92c7d8734b4f3aabc2b873ba560bce91dc449f744eb7dfb1ee",
+      "source": "mcp-toolkit.nuxt.dev",
+      "sourceType": "well-known",
+      "sourceUrl": "https://mcp-toolkit.nuxt.dev/1.x",
+      "wellKnownDigest": "sha256:42d86b25d3cf75d41534bed7c019a8938f8b4ab7732d13f707d952c2e360f791"
+    }
+  },
+  "version": 2
+}
